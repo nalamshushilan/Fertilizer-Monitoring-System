@@ -1,13 +1,50 @@
 import { supabase, isSupabaseConfigured, Session, isValidUUID } from './supabase.js';
+import {
+  STORES,
+  initDB,
+  getAll,
+  putOne,
+  putMany,
+  replaceSyncedRecords,
+  clearReadCacheSafe,
+  searchRawFarmersLocal,
+  getStorageStats
+} from './db.js';
+import { createSyncEngine, generateUUID, isNetworkError } from './sync.js';
 
 // Global State
 let currentUser = Session.get(); // { role: 'dealer'|'admin'|'superadmin'|'contributor', dealer: {...}, contributor: {...} }
 let farmersCache = [];
 let dealersCache = [];
-let transactionsCache = []; // Unified table: Transaction (replaces dealer_sales & dealer_registers)
+let transactionsCache = []; // Unified table: transactions
 let salesCache = [];
 let registersCache = [];
 let contributorsCache = [];
+let deferredInstallPrompt = null;
+let swRegistration = null;
+
+// Sync & Offline DOM References
+const btnSyncStatus = document.getElementById('btnSyncStatus');
+const syncStatusLabel = document.getElementById('syncStatusLabel');
+const syncPendingBadge = document.getElementById('syncPendingBadge');
+const btnInstallPwa = document.getElementById('btnInstallPwa');
+
+const syncModal = document.getElementById('syncModal');
+const btnCloseSyncModal = document.getElementById('btnCloseSyncModal');
+const modalConnectionText = document.getElementById('modalConnectionText');
+const modalLastSyncedText = document.getElementById('modalLastSyncedText');
+const toggleAutoSync = document.getElementById('toggleAutoSync');
+const btnSyncNow = document.getElementById('btnSyncNow');
+const modalPwaStatusText = document.getElementById('modalPwaStatusText');
+const btnModalInstallPwa = document.getElementById('btnModalInstallPwa');
+const btnRefreshOfflineCache = document.getElementById('btnRefreshOfflineCache');
+const idbQuotaText = document.getElementById('idbQuotaText');
+const idbStatsGrid = document.getElementById('idbStatsGrid');
+const btnExportOfflineQueue = document.getElementById('btnExportOfflineQueue');
+const btnClearReadCache = document.getElementById('btnClearReadCache');
+const modalQueueCount = document.getElementById('modalQueueCount');
+const btnRetryAllFailed = document.getElementById('btnRetryAllFailed');
+const syncQueueList = document.getElementById('syncQueueList');
 
 // DOM References
 const navTabs = document.getElementById('navTabs');
@@ -70,6 +107,511 @@ function showAlert(msg, type = 'error') {
   globalAlert.className = `alert alert-${type}`;
   globalAlert.textContent = msg;
   globalAlert.classList.remove('hidden');
+}
+
+// ---------------------------------------------------------------------
+// PWA INSTALLATION, SERVICE WORKER, INDEXEDDB & AUTO-SYNC CONTROLLER
+// ---------------------------------------------------------------------
+const syncEngine = createSyncEngine({
+  supabase,
+  isSupabaseConfigured,
+  onStatusChange: (syncState) => renderSyncUI(syncState),
+  onDataSynced: async (info) => {
+    await hydrateCachesFromIDB();
+    if (info?.syncedCount > 0) {
+      showToast(`Auto-synced ${info.syncedCount} offline record${info.syncedCount > 1 ? 's' : ''} to Supabase!`);
+    }
+    if (info?.reconnected) {
+      await refreshOfflineCacheFromSupabase({ silent: true });
+    }
+    if (views.dashboard && !views.dashboard.classList.contains('hidden')) {
+      populateFilterOptions();
+      computeAndRenderDashboard();
+    }
+    if (views.form3 && !views.form3.classList.contains('hidden')) {
+      populateFarmersDropdown();
+      renderRegisterTable(getDealerScopedTransactions());
+    }
+    if (views.form4 && !views.form4.classList.contains('hidden')) {
+      renderDealersTable(dealersCache);
+    }
+    if (views.contributor && !views.contributor.classList.contains('hidden')) {
+      renderContributorsTable(contributorsCache);
+    }
+  }
+});
+
+function getDealerScopedTransactions() {
+  const isDealer = currentUser?.role === 'dealer' && isValidUUID(currentUser.dealer?.id);
+  if (!isDealer) return transactionsCache;
+  return transactionsCache.filter((tx) => tx.dealer_id === currentUser.dealer.id);
+}
+
+async function hydrateCachesFromIDB() {
+  const [f, d, t, c] = await Promise.all([
+    getAll(STORES.FARMERS),
+    getAll(STORES.DEALERS),
+    getAll(STORES.TRANSACTIONS),
+    getAll(STORES.CONTRIBUTORS)
+  ]);
+
+  farmersCache = [...f].sort((a, b) => (a.farmer_name || '').localeCompare(b.farmer_name || ''));
+  dealersCache = [...d].sort((a, b) => (a.dealer_name || '').localeCompare(b.dealer_name || ''));
+
+  const isDealer = currentUser?.role === 'dealer' && isValidUUID(currentUser.dealer?.id);
+  const filteredTx = isDealer ? t.filter((tx) => tx.dealer_id === currentUser.dealer.id) : t;
+  transactionsCache = [...filteredTx].sort((a, b) =>
+    String(b.created_at || b.transaction_date || '').localeCompare(String(a.created_at || a.transaction_date || ''))
+  );
+  salesCache = transactionsCache.filter((tx) => (tx.transaction_type || '').toUpperCase() === 'ISSUED');
+  registersCache = transactionsCache.filter((tx) => (tx.transaction_type || '').toUpperCase() !== 'ISSUED');
+
+  contributorsCache = [...c].sort((a, b) =>
+    String(b.created_at || '').localeCompare(String(a.created_at || ''))
+  );
+}
+
+async function cacheRawFarmerListInBackground() {
+  if (!isSupabaseConfigured || !navigator.onLine) return;
+  try {
+    let rows = [];
+    let tableUsed = 'Raw-farmer-list';
+    let res = await supabase.from(tableUsed).select('*').range(0, 999);
+    if (res.error) {
+      tableUsed = 'raw_farmer_list';
+      res = await supabase.from(tableUsed).select('*').range(0, 999);
+    }
+    if (!res.error && Array.isArray(res.data)) {
+      rows = res.data;
+      // Fetch additional chunks up to 5000 rows for full offline NID/Mobile lookup
+      if (res.data.length === 1000) {
+        for (let offset = 1000; offset < 5000; offset += 1000) {
+          const nextRes = await supabase.from(tableUsed).select('*').range(offset, offset + 999);
+          if (nextRes.error || !nextRes.data || nextRes.data.length === 0) break;
+          rows = rows.concat(nextRes.data);
+          if (nextRes.data.length < 1000) break;
+        }
+      }
+    }
+
+    const normalized = rows.map((r, idx) => ({
+      ...r,
+      id: r.id || `rf-${r.nid || r.mobile || idx}`
+    }));
+
+    if (normalized.length > 0) {
+      await replaceSyncedRecords(STORES.RAW_FARMERS, normalized);
+    } else {
+      const existingRaw = await getAll(STORES.RAW_FARMERS);
+      if (existingRaw.length === 0) {
+        const fallbackRows = SAMPLE_RAW_FARMERS.map((r, i) => ({ ...r, id: `rf-sample-${i}` }));
+        await putMany(STORES.RAW_FARMERS, fallbackRows);
+      }
+    }
+  } catch (err) {
+    console.warn('Background Raw Farmer List cache notice:', err);
+  }
+}
+
+async function refreshOfflineCacheFromSupabase({ silent = false } = {}) {
+  if (!isSupabaseConfigured || !navigator.onLine) {
+    if (!silent) showToast('Cannot refresh remote cache while offline.', false);
+    return false;
+  }
+
+  try {
+    const isDealer = currentUser?.role === 'dealer' && isValidUUID(currentUser.dealer?.id);
+
+    const [farmersRes, dealersRes] = await Promise.all([
+      supabase.from('farmers').select('*').order('farmer_name', { ascending: true }),
+      supabase.from('dealers').select('*').order('dealer_name', { ascending: true })
+    ]);
+
+    if (!farmersRes.error && Array.isArray(farmersRes.data)) {
+      await replaceSyncedRecords(STORES.FARMERS, farmersRes.data);
+    }
+    if (!dealersRes.error && Array.isArray(dealersRes.data)) {
+      await replaceSyncedRecords(STORES.DEALERS, dealersRes.data);
+    }
+
+    let txData = null;
+    let txQuery = supabase.from('transactions').select('*').order('created_at', { ascending: false });
+    if (isDealer) txQuery = txQuery.eq('dealer_id', currentUser.dealer.id);
+    const txRes = await txQuery;
+    if (!txRes.error && Array.isArray(txRes.data)) {
+      txData = txRes.data;
+    } else {
+      let txQueryAlt = supabase.from('Transaction').select('*').order('created_at', { ascending: false });
+      if (isDealer) txQueryAlt = txQueryAlt.eq('dealer_id', currentUser.dealer.id);
+      const txResAlt = await txQueryAlt;
+      if (!txResAlt.error && Array.isArray(txResAlt.data)) {
+        txData = txResAlt.data;
+      }
+    }
+
+    if (txData) {
+      await replaceSyncedRecords(
+        STORES.TRANSACTIONS,
+        txData,
+        isDealer ? (item) => item.dealer_id !== currentUser.dealer.id : null
+      );
+    }
+
+    const contribRes = await supabase.from('contributors').select('*').order('created_at', { ascending: false });
+    if (!contribRes.error && Array.isArray(contribRes.data)) {
+      await replaceSyncedRecords(STORES.CONTRIBUTORS, contribRes.data);
+    }
+
+    await cacheRawFarmerListInBackground();
+    await hydrateCachesFromIDB();
+    await syncEngine.setLastSyncedNow();
+    if (!silent) showToast('Offline cache refreshed from Supabase!');
+    return true;
+  } catch (err) {
+    console.warn('Cache refresh warning:', err);
+    if (!silent) showToast('Refresh failed: ' + err.message, false);
+    return false;
+  }
+}
+
+function formatSyncTimestamp(iso) {
+  if (!iso) return 'Never';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString();
+}
+
+function formatBytes(bytes) {
+  if (bytes == null) return 'N/A';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function isRunningStandalone() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function updatePwaInstallUI() {
+  const standalone = isRunningStandalone();
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  const swReady = Boolean(swRegistration);
+
+  if (btnInstallPwa) {
+    btnInstallPwa.classList.toggle('hidden', standalone || !deferredInstallPrompt);
+  }
+  if (btnModalInstallPwa) {
+    btnModalInstallPwa.classList.toggle('hidden', standalone || !deferredInstallPrompt);
+  }
+  if (modalPwaStatusText) {
+    if (standalone) {
+      modalPwaStatusText.textContent = `✅ Installed as Standalone App • Offline Shell: ${swReady ? 'Active' : 'Ready'}`;
+    } else if (deferredInstallPrompt) {
+      modalPwaStatusText.textContent = `App can be installed on this device • Offline Cache: ${swReady ? 'Active' : 'Pending'}`;
+    } else if (isIOS) {
+      modalPwaStatusText.textContent = `On iPhone/iPad: tap Safari Share (⬆️) → "Add to Home Screen" • Offline Cache: ${swReady ? 'Active' : 'Ready'}`;
+    } else {
+      modalPwaStatusText.textContent = `Offline Service Worker: ${swReady ? 'Active & Caching App Shell' : 'Initializing...'}`;
+    }
+  }
+}
+
+async function triggerPwaInstall() {
+  if (!deferredInstallPrompt) {
+    showToast('Install prompt not available. Use browser menu → Install App.', false);
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  if (outcome === 'accepted') {
+    showToast('Installing app for offline use...');
+  }
+  deferredInstallPrompt = null;
+  updatePwaInstallUI();
+}
+
+async function refreshIDBStatsUI() {
+  if (!idbStatsGrid) return;
+  const stats = await getStorageStats();
+  if (idbQuotaText) {
+    const used = formatBytes(stats.usageBytes);
+    const quota = stats.quotaBytes ? formatBytes(stats.quotaBytes) : 'Unknown';
+    idbQuotaText.textContent = stats.usageBytes != null ? `Used: ${used} of ${quota}` : 'IndexedDB Ready';
+  }
+  idbStatsGrid.innerHTML = `
+    <div class="storage-stat-box">
+      <div class="storage-stat-num">${stats.counts.farmers}</div>
+      <div class="storage-stat-lbl">Farmers</div>
+    </div>
+    <div class="storage-stat-box">
+      <div class="storage-stat-num">${stats.counts.transactions}</div>
+      <div class="storage-stat-lbl">Transactions</div>
+    </div>
+    <div class="storage-stat-box">
+      <div class="storage-stat-num">${stats.counts.dealers}</div>
+      <div class="storage-stat-lbl">Dealers</div>
+    </div>
+    <div class="storage-stat-box">
+      <div class="storage-stat-num">${stats.counts.rawFarmers}</div>
+      <div class="storage-stat-lbl">Raw Ref List</div>
+    </div>
+    <div class="storage-stat-box">
+      <div class="storage-stat-num" style="color:${stats.counts.pendingQueue + stats.counts.errorQueue > 0 ? '#fde68a' : '#34d399'};">${stats.counts.pendingQueue + stats.counts.errorQueue}</div>
+      <div class="storage-stat-lbl">Outbox Queue</div>
+    </div>
+  `;
+}
+
+function renderSyncUI(syncState) {
+  const totalQueued = syncState.pendingCount + syncState.errorCount;
+
+  if (btnSyncStatus && syncStatusLabel && syncPendingBadge) {
+    btnSyncStatus.classList.remove('sync-online', 'sync-offline', 'sync-syncing', 'sync-error');
+    if (syncState.syncing) {
+      btnSyncStatus.classList.add('sync-syncing');
+      syncStatusLabel.textContent = 'Syncing...';
+    } else if (syncState.errorCount > 0) {
+      btnSyncStatus.classList.add('sync-error');
+      syncStatusLabel.textContent = syncState.online ? 'Sync Error' : 'Offline • Error';
+    } else if (!syncState.online) {
+      btnSyncStatus.classList.add('sync-offline');
+      syncStatusLabel.textContent = syncState.pendingCount > 0 ? 'Offline • Queued' : 'Offline Mode';
+    } else if (syncState.pendingCount > 0) {
+      btnSyncStatus.classList.add('sync-offline');
+      syncStatusLabel.textContent = 'Pending Sync';
+    } else {
+      btnSyncStatus.classList.add('sync-online');
+      syncStatusLabel.textContent = 'Online • Synced';
+    }
+
+    syncPendingBadge.textContent = String(totalQueued);
+    syncPendingBadge.classList.toggle('hidden', totalQueued === 0);
+  }
+
+  if (modalConnectionText) {
+    if (syncState.syncing) {
+      modalConnectionText.textContent = '🔄 Syncing offline queue to Supabase...';
+      modalConnectionText.style.color = '#93c5fd';
+    } else if (!syncState.online) {
+      modalConnectionText.textContent = '🟡 Offline Mode (Saving locally to IndexedDB)';
+      modalConnectionText.style.color = '#fde68a';
+    } else if (syncState.errorCount > 0) {
+      modalConnectionText.textContent = `🔴 Online (${syncState.errorCount} sync error${syncState.errorCount > 1 ? 's' : ''} need review)`;
+      modalConnectionText.style.color = '#fca5a5';
+    } else if (syncState.pendingCount > 0) {
+      modalConnectionText.textContent = `🟡 Online (${syncState.pendingCount} pending upload)`;
+      modalConnectionText.style.color = '#fde68a';
+    } else {
+      modalConnectionText.textContent = '🟢 Online & Synced with Supabase';
+      modalConnectionText.style.color = '#6ee7b7';
+    }
+  }
+
+  if (modalLastSyncedText) {
+    modalLastSyncedText.textContent = `Last synced: ${formatSyncTimestamp(syncState.lastSyncedAt)}`;
+  }
+
+  if (toggleAutoSync) {
+    toggleAutoSync.checked = syncState.autoSync;
+  }
+
+  if (modalQueueCount) {
+    modalQueueCount.textContent = String(syncState.queue.length);
+  }
+
+  if (btnRetryAllFailed) {
+    btnRetryAllFailed.classList.toggle('hidden', syncState.errorCount === 0);
+  }
+
+  if (syncQueueList) {
+    if (syncState.queue.length === 0) {
+      syncQueueList.innerHTML = `
+        <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;">
+          ✅ All records are synced with Supabase.
+        </div>
+      `;
+    } else {
+      syncQueueList.innerHTML = syncState.queue
+        .map((item) => {
+          const isErr = item.status === 'error';
+          const statusPill =
+            item.status === 'syncing'
+              ? '<span class="user-role-pill" style="background:#2563eb;">SYNCING</span>'
+              : isErr
+                ? '<span class="user-role-pill" style="background:#dc2626;">ERROR</span>'
+                : '<span class="user-role-pill" style="background:#d97706;">PENDING</span>';
+
+          return `
+            <div class="queue-item ${isErr ? 'queue-error' : ''}">
+              <div style="flex:1; min-width:200px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="user-role-pill" style="background:#1e3a8a;">${item.entity.toUpperCase()}</span>
+                  ${statusPill}
+                  <strong style="font-size:0.86rem; color:#ffffff;">${item.summary}</strong>
+                </div>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
+                  Queued: ${formatSyncTimestamp(item.created_at)} • Retries: ${item.retries || 0}
+                </div>
+                ${item.last_error ? `<div style="font-size:0.78rem; color:#fca5a5; margin-top:4px;">⚠️ ${item.last_error}</div>` : ''}
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-primary btn-queue-retry" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem;">↻ Retry</button>
+                <button type="button" class="btn btn-secondary btn-queue-discard" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem; background:#7f1d1d;">Discard</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  if (syncModal && !syncModal.classList.contains('hidden')) {
+    refreshIDBStatsUI();
+  }
+}
+
+function openSyncModal() {
+  if (!syncModal) return;
+  syncModal.classList.remove('hidden');
+  updatePwaInstallUI();
+  renderSyncUI(syncEngine.getState());
+  refreshIDBStatsUI();
+}
+
+function closeSyncModal() {
+  if (syncModal) syncModal.classList.add('hidden');
+}
+
+if (btnSyncStatus) btnSyncStatus.addEventListener('click', openSyncModal);
+if (btnCloseSyncModal) btnCloseSyncModal.addEventListener('click', closeSyncModal);
+if (syncModal) {
+  syncModal.addEventListener('click', (e) => {
+    if (e.target === syncModal) closeSyncModal();
+  });
+}
+if (btnInstallPwa) btnInstallPwa.addEventListener('click', triggerPwaInstall);
+if (btnModalInstallPwa) btnModalInstallPwa.addEventListener('click', triggerPwaInstall);
+
+if (toggleAutoSync) {
+  toggleAutoSync.addEventListener('change', (e) => {
+    syncEngine.setAutoSync(e.target.checked);
+    showToast(e.target.checked ? 'Supabase Auto-Sync enabled.' : 'Supabase Auto-Sync paused.');
+  });
+}
+
+if (btnSyncNow) {
+  btnSyncNow.addEventListener('click', async () => {
+    if (!navigator.onLine) {
+      showToast('Device is offline. Entries will auto-sync when online.', false);
+      return;
+    }
+    const res = await syncEngine.syncPendingQueue({ includeErrors: true, manual: true });
+    await refreshOfflineCacheFromSupabase({ silent: true });
+    await refreshIDBStatsUI();
+    if (views.dashboard && !views.dashboard.classList.contains('hidden')) {
+      populateFilterOptions();
+      computeAndRenderDashboard();
+    }
+    if (res.synced > 0) {
+      showToast(`Synced ${res.synced} pending record${res.synced > 1 ? 's' : ''}!`);
+    } else if (res.failed > 0) {
+      showToast(`${res.failed} record(s) still have errors. Check queue below.`, false);
+    } else {
+      showToast('Everything is up to date!');
+    }
+  });
+}
+
+if (btnRefreshOfflineCache) {
+  btnRefreshOfflineCache.addEventListener('click', async () => {
+    const ok = await refreshOfflineCacheFromSupabase({ silent: false });
+    if (ok) {
+      await refreshIDBStatsUI();
+      if (views.dashboard && !views.dashboard.classList.contains('hidden')) {
+        populateFilterOptions();
+        computeAndRenderDashboard();
+      }
+    }
+  });
+}
+
+if (btnRetryAllFailed) {
+  btnRetryAllFailed.addEventListener('click', async () => {
+    if (!navigator.onLine) return showToast('Connect to internet first to retry failed items.', false);
+    await syncEngine.syncPendingQueue({ includeErrors: true, manual: true });
+    await refreshIDBStatsUI();
+  });
+}
+
+if (btnExportOfflineQueue) {
+  btnExportOfflineQueue.addEventListener('click', () => {
+    syncEngine.exportQueueBackup();
+    showToast('Exported offline queue JSON backup.');
+  });
+}
+
+if (btnClearReadCache) {
+  btnClearReadCache.addEventListener('click', async () => {
+    await clearReadCacheSafe();
+    await hydrateCachesFromIDB();
+    await refreshIDBStatsUI();
+    showToast('Cleared read cache safely (unsynced queue items preserved).');
+  });
+}
+
+if (syncQueueList) {
+  syncQueueList.addEventListener('click', async (e) => {
+    const retryBtn = e.target.closest('.btn-queue-retry');
+    if (retryBtn) {
+      if (!navigator.onLine) return showToast('Device is offline.', false);
+      await syncEngine.retryItem(retryBtn.dataset.queueId);
+      await refreshIDBStatsUI();
+      return;
+    }
+    const discardBtn = e.target.closest('.btn-queue-discard');
+    if (discardBtn) {
+      await syncEngine.discardItem(discardBtn.dataset.queueId);
+      await hydrateCachesFromIDB();
+      await refreshIDBStatsUI();
+      computeAndRenderDashboard();
+      showToast('Removed item from offline queue.');
+    }
+  });
+}
+
+// PWA Install & Service Worker Lifecycle
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updatePwaInstallUI();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  updatePwaInstallUI();
+  showToast('Fertilizer Monitoring System installed successfully!');
+});
+
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    swRegistration = await navigator.serviceWorker.register('/sw.js');
+    updatePwaInstallUI();
+    swRegistration.addEventListener('updatefound', () => {
+      const installing = swRegistration.installing;
+      if (!installing) return;
+      installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+          showToast('New app update cached! Reload for latest version.');
+        }
+      });
+    });
+  } catch (err) {
+    console.warn('Service Worker registration notice:', err);
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -305,16 +847,32 @@ loginForm.addEventListener('submit', async (e) => {
       return;
     }
 
-    if (!isSupabaseConfigured) {
-      // Mock fallback if offline
-      currentUser = {
-        role: 'dealer',
-        dealer: { id: '00000000-0000-0000-0000-000000000001', registration_number: regNo, dealer_name: 'Demo Dealer Enterprise', upazila: 'Ukhiya', union_name: 'Raja Palong' }
-      };
-      Session.set(currentUser);
-      updateAuthUI();
-      showToast(`Welcome back, ${currentUser.dealer.dealer_name}!`);
-      switchView('dashboard');
+    if (!isSupabaseConfigured || !navigator.onLine) {
+      const cachedDealers = dealersCache.length > 0 ? dealersCache : await getAll(STORES.DEALERS);
+      const offlineMatch = cachedDealers.find(
+        (d) => d.registration_number === regNo && d.password === pass
+      );
+      if (offlineMatch) {
+        currentUser = { role: 'dealer', dealer: offlineMatch };
+        Session.set(currentUser);
+        await hydrateCachesFromIDB();
+        updateAuthUI();
+        showToast(`Welcome back (Offline), ${offlineMatch.dealer_name}!`);
+        switchView('dashboard');
+        return;
+      }
+      if (!isSupabaseConfigured) {
+        currentUser = {
+          role: 'dealer',
+          dealer: { id: '00000000-0000-0000-0000-000000000001', registration_number: regNo, dealer_name: 'Demo Dealer Enterprise', upazila: 'Ukhiya', union_name: 'Raja Palong' }
+        };
+        Session.set(currentUser);
+        updateAuthUI();
+        showToast(`Welcome back, ${currentUser.dealer.dealer_name}!`);
+        switchView('dashboard');
+        return;
+      }
+      showAlert('Offline login requires signing in online at least once on this device, or incorrect credentials.');
       return;
     }
 
@@ -332,12 +890,29 @@ loginForm.addEventListener('submit', async (e) => {
         return;
       }
 
+      await putOne(STORES.DEALERS, { ...data, _sync_status: 'synced' });
       currentUser = { role: 'dealer', dealer: data };
       Session.set(currentUser);
+      await hydrateCachesFromIDB();
       updateAuthUI();
       showToast(`Welcome back, ${data.dealer_name}!`);
       switchView('dashboard');
     } catch (err) {
+      if (isNetworkError(err)) {
+        const cachedDealers = dealersCache.length > 0 ? dealersCache : await getAll(STORES.DEALERS);
+        const offlineMatch = cachedDealers.find(
+          (d) => d.registration_number === regNo && d.password === pass
+        );
+        if (offlineMatch) {
+          currentUser = { role: 'dealer', dealer: offlineMatch };
+          Session.set(currentUser);
+          await hydrateCachesFromIDB();
+          updateAuthUI();
+          showToast(`Signed in offline as ${offlineMatch.dealer_name}!`);
+          switchView('dashboard');
+          return;
+        }
+      }
       showAlert('Login error: ' + err.message);
     }
   } else if (role === 'contributor') {
@@ -350,26 +925,35 @@ loginForm.addEventListener('submit', async (e) => {
       return;
     }
 
-    if (!isSupabaseConfigured) {
-      // Find from cache or mock
-      const found = contributorsCache.find(c => c.username === username && c.password === pass);
+    if (!isSupabaseConfigured || !navigator.onLine) {
+      const cachedContribs = contributorsCache.length > 0 ? contributorsCache : await getAll(STORES.CONTRIBUTORS);
+      const found = cachedContribs.find(c => c.username === username && c.password === pass);
       if (found) {
         currentUser = {
           role: 'contributor',
           contributor: found,
           name: found.full_name
         };
-      } else {
+        Session.set(currentUser);
+        await hydrateCachesFromIDB();
+        updateAuthUI();
+        showToast(`Welcome back (Offline), ${currentUser.name}!`);
+        switchView('form1');
+        return;
+      }
+      if (!isSupabaseConfigured) {
         currentUser = {
           role: 'contributor',
           contributor: { id: 'c-demo', username, full_name: 'Contributor (' + username + ')' },
           name: 'Contributor (' + username + ')'
         };
+        Session.set(currentUser);
+        updateAuthUI();
+        showToast(`Welcome back, ${currentUser.name}!`);
+        switchView('form1');
+        return;
       }
-      Session.set(currentUser);
-      updateAuthUI();
-      showToast(`Welcome back, ${currentUser.name}!`);
-      switchView('form1');
+      showAlert('Offline login failed: credentials not found in offline cache.');
       return;
     }
 
@@ -387,16 +971,31 @@ loginForm.addEventListener('submit', async (e) => {
         return;
       }
 
+      await putOne(STORES.CONTRIBUTORS, { ...data, _sync_status: 'synced' });
       currentUser = {
         role: 'contributor',
         contributor: data,
         name: data.full_name
       };
       Session.set(currentUser);
+      await hydrateCachesFromIDB();
       updateAuthUI();
       showToast(`Welcome back, ${data.full_name}!`);
       switchView('form1');
     } catch (err) {
+      if (isNetworkError(err)) {
+        const cachedContribs = contributorsCache.length > 0 ? contributorsCache : await getAll(STORES.CONTRIBUTORS);
+        const found = cachedContribs.find(c => c.username === username && c.password === pass);
+        if (found) {
+          currentUser = { role: 'contributor', contributor: found, name: found.full_name };
+          Session.set(currentUser);
+          await hydrateCachesFromIDB();
+          updateAuthUI();
+          showToast(`Signed in offline as ${found.full_name}!`);
+          switchView('form1');
+          return;
+        }
+      }
       showAlert('Contributor login error: ' + err.message);
     }
   } else {
@@ -533,8 +1132,8 @@ async function searchRawFarmer(queryVal, isAutoTrigger = false) {
 
   let matchedRecord = null;
 
-  // 1. Try querying remote Supabase table 'Raw-farmer-list' or 'raw_farmer_list'
-  if (isSupabaseConfigured) {
+  // 1. Try querying remote Supabase table 'Raw-farmer-list' or 'raw_farmer_list' when online
+  if (isSupabaseConfigured && navigator.onLine) {
     try {
       let res = await supabase
         .from('Raw-farmer-list')
@@ -552,13 +1151,22 @@ async function searchRawFarmer(queryVal, isAutoTrigger = false) {
 
       if (!res.error && res.data && res.data.length > 0) {
         matchedRecord = res.data[0];
+        await putOne(STORES.RAW_FARMERS, {
+          ...matchedRecord,
+          id: matchedRecord.id || `rf-${matchedRecord.nid || matchedRecord.mobile}`
+        });
       }
     } catch (e) {
       console.warn('Raw farmer list remote search note:', e);
     }
   }
 
-  // 2. Fallback to sample reference raw farmers
+  // 2. Fallback to IndexedDB cached Raw Farmer List (works completely offline)
+  if (!matchedRecord) {
+    matchedRecord = await searchRawFarmersLocal(query);
+  }
+
+  // 3. Fallback to embedded sample reference raw farmers
   if (!matchedRecord) {
     matchedRecord = SAMPLE_RAW_FARMERS.find(rf => 
       (rf.nid && rf.nid.trim() === query) || 
@@ -748,6 +1356,7 @@ formFarmer.addEventListener('submit', async (e) => {
   const validDealerId = isValidUUID(rawDealerId) ? rawDealerId : null;
 
   const farmerPayload = {
+    id: generateUUID(),
     farmer_name: document.getElementById('f_name').value.trim(),
     village: document.getElementById('f_village').value.trim(),
     block: document.getElementById('f_block').value,
@@ -774,25 +1383,32 @@ formFarmer.addEventListener('submit', async (e) => {
     farmerPayload.dealer_id = validDealerId;
   }
 
-  if (!isSupabaseConfigured) {
-    farmersCache.unshift({ id: 'f-' + Date.now(), ...farmerPayload });
-    showToast(`Farmer ${farmerPayload.farmer_name} registered successfully (Demo Mode)!`);
-    formFarmer.reset();
-    if (rawFarmerSearchInput) rawFarmerSearchInput.value = '';
-    if (rawSearchStatus) rawSearchStatus.style.display = 'none';
+  // Prevent local NID / Mobile collision before saving offline
+  const dupLocal = farmersCache.find(
+    (f) => f.nid === farmerPayload.nid || f.mobile === farmerPayload.mobile
+  );
+  if (dupLocal) {
+    showAlert(
+      dupLocal.nid === farmerPayload.nid
+        ? 'Farmer with this NID already exists.'
+        : 'Farmer with this Mobile number already exists.'
+    );
     return;
   }
 
   try {
-    const { data, error } = await supabase.from('farmers').insert([farmerPayload]).select().single();
-    if (error) {
-      if (error.message.includes('nid')) throw new Error('Farmer with this NID already exists.');
-      if (error.message.includes('mobile')) throw new Error('Farmer with this Mobile number already exists.');
-      throw error;
-    }
+    const result = await syncEngine.saveEntity({
+      entity: 'farmers',
+      payload: farmerPayload,
+      summary: `${farmerPayload.farmer_name} (NID: ${farmerPayload.nid})`
+    });
 
-    farmersCache.unshift(data);
-    showToast(`Farmer ${data.farmer_name} registered successfully!`);
+    await hydrateCachesFromIDB();
+    if (result.mode === 'offline_queued') {
+      showToast(`Farmer ${farmerPayload.farmer_name} saved offline — will auto-sync!`);
+    } else {
+      showToast(`Farmer ${result.data.farmer_name} registered & synced!`);
+    }
     formFarmer.reset();
     if (rawFarmerSearchInput) rawFarmerSearchInput.value = '';
     if (rawSearchStatus) rawSearchStatus.style.display = 'none';
@@ -819,14 +1435,24 @@ const fg_issued_qty = document.getElementById('fg_issued_qty');
 
 async function populateFarmersDropdown() {
   if (!r_farmer_id) return;
+  const currentVal = r_farmer_id.value;
   r_farmer_id.innerHTML = '<option value="">-- Choose Registered Farmer (Search by NID/Name) --</option>';
 
-  if (!isSupabaseConfigured) {
-    farmersCache.forEach(f => {
-      r_farmer_id.innerHTML += `<option value="${f.id}">${f.farmer_name} (NID: ${f.nid} • Mobile: ${f.mobile})</option>`;
+  const renderOpts = (list) => {
+    r_farmer_id.innerHTML = '<option value="">-- Choose Registered Farmer (Search by NID/Name) --</option>';
+    list.forEach(f => {
+      const pendingTag = f._sync_status === 'pending' ? ' [Offline]' : '';
+      r_farmer_id.innerHTML += `<option value="${f.id}" ${f.id === currentVal ? 'selected' : ''}>${f.farmer_name} (NID: ${f.nid} • ${f.village || ''}, ${f.union_name || ''})${pendingTag}</option>`;
     });
-    return;
+  };
+
+  // Paint immediately from IndexedDB / memory cache
+  if (farmersCache.length === 0) {
+    await hydrateCachesFromIDB();
   }
+  renderOpts(farmersCache);
+
+  if (!isSupabaseConfigured || !navigator.onLine) return;
 
   try {
     // All dealers are allowed to view and select all registered farmers registered by all dealers
@@ -836,13 +1462,11 @@ async function populateFarmersDropdown() {
       .order('farmer_name', { ascending: true });
     if (error) throw error;
 
-    const list = data || [];
-    farmersCache = list;
-    list.forEach(f => {
-      r_farmer_id.innerHTML += `<option value="${f.id}">${f.farmer_name} (NID: ${f.nid} • ${f.village}, ${f.union_name})</option>`;
-    });
+    await replaceSyncedRecords(STORES.FARMERS, data || []);
+    await hydrateCachesFromIDB();
+    renderOpts(farmersCache);
   } catch (err) {
-    console.warn('Error loading farmers dropdown:', err);
+    console.warn('Error refreshing farmers dropdown (using offline cache):', err);
   }
 }
 
@@ -888,39 +1512,52 @@ if (document.getElementById('r_date')) {
 
 async function loadDealerRegisterTable() {
   if (!dealerRegisterTableBody) return;
-  dealerRegisterTableBody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px;">Loading stock register...</td></tr>`;
 
-  if (!isSupabaseConfigured) {
-    renderRegisterTable(transactionsCache);
+  // Immediate render from IndexedDB / local cache
+  if (transactionsCache.length === 0) {
+    await hydrateCachesFromIDB();
+  }
+  const cachedScoped = getDealerScopedTransactions();
+  if (cachedScoped.length > 0 || !navigator.onLine || !isSupabaseConfigured) {
+    renderRegisterTable(cachedScoped);
+  } else {
+    dealerRegisterTableBody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px;">Loading stock register...</td></tr>`;
+  }
+
+  if (!isSupabaseConfigured || !navigator.onLine) {
     return;
   }
 
   try {
-    let txList = [];
+    let txList = null;
     let query = supabase.from('transactions').select('*').order('transaction_date', { ascending: true }).order('created_at', { ascending: true });
     const validDealerId = isValidUUID(currentUser?.dealer?.id) ? currentUser.dealer.id : null;
     if (validDealerId) {
       query = query.eq('dealer_id', validDealerId);
     }
     const { data, error } = await query;
-    if (!error && data && data.length > 0) {
+    if (!error && data) {
       txList = data;
     } else {
       let queryAlt = supabase.from('Transaction').select('*').order('transaction_date', { ascending: true });
       if (validDealerId) queryAlt = queryAlt.eq('dealer_id', validDealerId);
       const resAlt = await queryAlt;
-      if (!resAlt.error && resAlt.data && resAlt.data.length > 0) {
+      if (!resAlt.error && resAlt.data) {
         txList = resAlt.data;
-      } else {
-        txList = transactionsCache;
-        if (validDealerId) {
-          txList = txList.filter(t => t.dealer_id === validDealerId);
-        }
       }
     }
-    renderRegisterTable(txList);
+
+    if (txList) {
+      await replaceSyncedRecords(
+        STORES.TRANSACTIONS,
+        txList,
+        validDealerId ? (item) => item.dealer_id !== validDealerId : null
+      );
+      await hydrateCachesFromIDB();
+    }
+    renderRegisterTable(getDealerScopedTransactions());
   } catch (err) {
-    renderRegisterTable(transactionsCache);
+    renderRegisterTable(getDealerScopedTransactions());
   }
 }
 
@@ -968,16 +1605,24 @@ function renderRegisterTable(items) {
       runningStock[fert] = newClosing;
     }
 
+    const linkedFarmerId = item.customer_id || item.farmer_id;
+    const matchedFarmer = linkedFarmerId ? farmersCache.find(f => f.id === linkedFarmerId) : null;
+    const farmerName =
+      item.farmers?.farmer_name ||
+      matchedFarmer?.farmer_name ||
+      (item.customer && item.customer !== 'Blank' ? item.customer : (linkedFarmerId ? 'Farmer' : 'Blank'));
+
     return {
       date: item.transaction_date || item.sale_date || item.record_date || 'N/A',
       fertilizer: fert,
       type: type,
       referenceNo: item.reference_no || item.register_serial_no || (type === 'OPENING' ? 'Opening Balance' : '-'),
-      farmer: item.customer || (item.farmers ? item.farmers.farmer_name : (item.farmer_id ? 'Farmer' : 'Blank')),
+      farmer: farmerName,
       receivedQty: recQty,
       issuedQty: issQty,
       closingStock: newClosing,
-      remarks: item.remarks || (type === 'OPENING' ? 'Initial stock balance' : '-')
+      remarks: item.remarks || (type === 'OPENING' ? 'Initial stock balance' : '-'),
+      syncStatus: item._sync_status || 'synced'
     };
   });
 
@@ -991,11 +1636,18 @@ function renderRegisterTable(items) {
           ? '<span class="user-role-pill" style="background:#059669;">RECEIVED</span>' 
           : '<span class="user-role-pill" style="background:#d97706;">ISSUED</span>');
 
+    const syncTag =
+      r.syncStatus === 'pending'
+        ? '<span class="sync-badge-inline sync-badge-pending">⏳ Pending</span>'
+        : r.syncStatus === 'error'
+          ? '<span class="sync-badge-inline sync-badge-error">⚠️ Error</span>'
+          : '';
+
     return `
       <tr>
         <td><code>${r.date}</code></td>
         <td><strong>${r.fertilizer}</strong></td>
-        <td>${typeBadge}</td>
+        <td>${typeBadge}${syncTag}</td>
         <td><code>${r.referenceNo}</code></td>
         <td>${r.farmer}</td>
         <td style="text-align: right; color:#34d399; font-weight:600;">${r.receivedQty > 0 ? `+${r.receivedQty.toLocaleString()} kg` : '-'}</td>
@@ -1060,6 +1712,7 @@ if (formRegister) {
     const validTxDealer = isValidUUID(rawTxDealer) ? rawTxDealer : (dealersCache.find(d => isValidUUID(d.id))?.id || null);
 
     const txPayload = {
+      id: generateUUID(),
       transaction_date: dateVal,
       fertilizer_name: fertVal,
       transaction_type: type,
@@ -1074,67 +1727,34 @@ if (formRegister) {
       txPayload.dealer_id = validTxDealer;
     }
 
-    if (!isSupabaseConfigured) {
-      txPayload.id = 'tx-' + Date.now();
-      txPayload.farmer_id = farmerId;
-      txPayload.register_serial_no = refNo;
-      txPayload.quantity_kg = type === 'ISSUED' ? issQty : (recQty > 0 ? recQty : issQty);
-      transactionsCache.unshift(txPayload);
-      if (type === 'ISSUED') {
-        salesCache.unshift(txPayload);
-        if (r_issued_qty) r_issued_qty.value = '';
-        if (r_farmer_id) r_farmer_id.value = '';
-        if (r_reference_no) r_reference_no.value = 'Memo-' + Date.now().toString().slice(-4);
-      } else if (type === 'RECEIVED') {
-        registersCache.unshift(txPayload);
-        if (r_received_qty) r_received_qty.value = '';
-        if (r_reference_no) r_reference_no.value = 'Challan-' + Date.now().toString().slice(-4);
-      } else {
-        registersCache.unshift(txPayload);
-      }
-      showToast(`Saved ${type} entry for ${fertVal}!`);
-      loadDealerRegisterTable();
-      computeAndRenderDashboard();
-      return;
-    }
+    const qtySummary = type === 'ISSUED' ? `${issQty} kg to ${customerVal}` : `${recQty} kg (${refNo})`;
 
     try {
-      let insertPayload = { ...txPayload };
-      let res = await supabase.from('transactions').insert([insertPayload]).select().maybeSingle();
-      if (res.error) {
-        // If schema uses farmer_id instead of customer_id, adapt seamlessly
-        if (res.error.message && res.error.message.includes('customer_id')) {
-          delete insertPayload.customer_id;
-          insertPayload.farmer_id = farmerId;
-          res = await supabase.from('transactions').insert([insertPayload]).select().maybeSingle();
-        }
-        if (res.error) {
-          const resAlt = await supabase.from('Transaction').insert([insertPayload]).select().maybeSingle();
-          if (resAlt.error) throw res.error;
-        }
-      }
+      const result = await syncEngine.saveEntity({
+        entity: 'transactions',
+        payload: txPayload,
+        summary: `${type}: ${fertVal} ${qtySummary}`
+      });
 
-      txPayload.id = res.data?.id || ('tx-' + Date.now());
-      txPayload.customer_id = farmerId;
-      txPayload.farmer_id = farmerId;
-      txPayload.register_serial_no = refNo;
-      txPayload.quantity_kg = type === 'ISSUED' ? issQty : (recQty > 0 ? recQty : issQty);
-      transactionsCache.unshift(txPayload);
+      await hydrateCachesFromIDB();
+
       if (type === 'ISSUED') {
-        salesCache.unshift(txPayload);
         if (r_issued_qty) r_issued_qty.value = '';
         if (r_farmer_id) r_farmer_id.value = '';
         if (r_reference_no) r_reference_no.value = 'Memo-' + Date.now().toString().slice(-4);
       } else if (type === 'RECEIVED') {
-        registersCache.unshift(txPayload);
         if (r_received_qty) r_received_qty.value = '';
         if (r_reference_no) r_reference_no.value = 'Challan-' + Date.now().toString().slice(-4);
-      } else {
-        registersCache.unshift(txPayload);
       }
-      showToast(`Saved ${type} entry for ${fertVal}!`);
-      loadDealerRegisterTable();
-      loadDashboardData();
+
+      if (result.mode === 'offline_queued') {
+        showToast(`Saved ${type} entry (${fertVal}) offline — will auto-sync!`);
+      } else {
+        showToast(`Saved & synced ${type} entry for ${fertVal}!`);
+      }
+
+      renderRegisterTable(getDealerScopedTransactions());
+      computeAndRenderDashboard();
     } catch (err) {
       showAlert('Error saving register entry: ' + err.message);
     }
@@ -1148,10 +1768,18 @@ const formDealer = document.getElementById('formDealer');
 const allDealersTableBody = document.getElementById('allDealersTableBody');
 
 async function loadDealersTable() {
-  allDealersTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px;">Loading dealers...</td></tr>`;
+  if (!allDealersTableBody) return;
 
-  if (!isSupabaseConfigured) {
+  if (dealersCache.length === 0) {
+    await hydrateCachesFromIDB();
+  }
+  if (dealersCache.length > 0 || !navigator.onLine || !isSupabaseConfigured) {
     renderDealersTable(dealersCache);
+  } else {
+    allDealersTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px;">Loading dealers...</td></tr>`;
+  }
+
+  if (!isSupabaseConfigured || !navigator.onLine) {
     return;
   }
 
@@ -1159,10 +1787,15 @@ async function loadDealersTable() {
     const { data, error } = await supabase.from('dealers').select('*').order('created_at', { ascending: false });
     if (error) throw error;
 
-    dealersCache = data || [];
+    await replaceSyncedRecords(STORES.DEALERS, data || []);
+    await hydrateCachesFromIDB();
     renderDealersTable(dealersCache);
   } catch (err) {
-    allDealersTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#f87171;">Failed to load dealers.</td></tr>`;
+    if (dealersCache.length > 0) {
+      renderDealersTable(dealersCache);
+    } else {
+      allDealersTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#f87171;">Failed to load dealers.</td></tr>`;
+    }
   }
 }
 
@@ -1182,16 +1815,24 @@ function renderDealersTable(dealers) {
     return;
   }
 
-  allDealersTableBody.innerHTML = dealers.map(d => `
-    <tr>
-      <td><code>${d.registration_number}</code></td>
-      <td><strong>${d.dealer_name}</strong></td>
-      <td><code>${d.password}</code></td>
-      <td>${d.market_name}</td>
-      <td>${d.union_name}, ${d.upazila}</td>
-      <td style="color:var(--text-muted); font-size:0.85rem; font-weight:600;">${formatDateDMY(d.created_at)}</td>
-    </tr>
-  `).join('');
+  allDealersTableBody.innerHTML = dealers.map(d => {
+    const syncTag =
+      d._sync_status === 'pending'
+        ? '<span class="sync-badge-inline sync-badge-pending">⏳ Pending</span>'
+        : d._sync_status === 'error'
+          ? '<span class="sync-badge-inline sync-badge-error">⚠️ Error</span>'
+          : '';
+    return `
+      <tr>
+        <td><code>${d.registration_number}</code></td>
+        <td><strong>${d.dealer_name}</strong>${syncTag}</td>
+        <td><code>${d.password}</code></td>
+        <td>${d.market_name}</td>
+        <td>${d.union_name}, ${d.upazila}</td>
+        <td style="color:var(--text-muted); font-size:0.85rem; font-weight:600;">${formatDateDMY(d.created_at)}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 formDealer.addEventListener('submit', async (e) => {
@@ -1199,6 +1840,7 @@ formDealer.addEventListener('submit', async (e) => {
   showAlert(null);
 
   const dealerPayload = {
+    id: generateUUID(),
     dealer_name: document.getElementById('d_name').value.trim(),
     registration_number: document.getElementById('d_reg_no').value.trim(),
     password: document.getElementById('d_password').value.trim(),
@@ -1207,24 +1849,26 @@ formDealer.addEventListener('submit', async (e) => {
     upazila: document.getElementById('d_upazila').value.trim()
   };
 
-  if (!isSupabaseConfigured) {
-    dealersCache.unshift({ id: 'd-' + Date.now(), created_at: new Date().toISOString(), ...dealerPayload });
-    showToast(`Dealer ${dealerPayload.dealer_name} registered!`);
-    formDealer.reset();
-    loadDealersTable();
+  if (dealersCache.some((d) => d.registration_number === dealerPayload.registration_number)) {
+    showAlert('A dealer with this Registration Number already exists.');
     return;
   }
 
   try {
-    const { data, error } = await supabase.from('dealers').insert([dealerPayload]).select().single();
-    if (error) {
-      if (error.message.includes('registration_number')) throw new Error('A dealer with this Registration Number already exists.');
-      throw error;
-    }
+    const result = await syncEngine.saveEntity({
+      entity: 'dealers',
+      payload: dealerPayload,
+      summary: `${dealerPayload.dealer_name} (Reg: ${dealerPayload.registration_number})`
+    });
 
-    showToast(`Dealer ${data.dealer_name} (Reg: ${data.registration_number}) registered!`);
+    await hydrateCachesFromIDB();
+    if (result.mode === 'offline_queued') {
+      showToast(`Dealer ${dealerPayload.dealer_name} saved offline — will auto-sync!`);
+    } else {
+      showToast(`Dealer ${result.data.dealer_name} (Reg: ${result.data.registration_number}) registered & synced!`);
+    }
     formDealer.reset();
-    loadDealersTable();
+    renderDealersTable(dealersCache);
   } catch (err) {
     showAlert('Error saving dealer: ' + err.message);
   }
@@ -1238,10 +1882,17 @@ const allContributorsTableBody = document.getElementById('allContributorsTableBo
 
 async function loadContributorsTable() {
   if (!allContributorsTableBody) return;
-  allContributorsTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px;">Loading contributors...</td></tr>`;
 
-  if (!isSupabaseConfigured) {
+  if (contributorsCache.length === 0) {
+    await hydrateCachesFromIDB();
+  }
+  if (contributorsCache.length > 0 || !navigator.onLine || !isSupabaseConfigured) {
     renderContributorsTable(contributorsCache);
+  } else {
+    allContributorsTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px;">Loading contributors...</td></tr>`;
+  }
+
+  if (!isSupabaseConfigured || !navigator.onLine) {
     return;
   }
 
@@ -1249,11 +1900,14 @@ async function loadContributorsTable() {
     const { data, error } = await supabase.from('contributors').select('*').order('created_at', { ascending: false });
     if (error) throw error;
 
-    contributorsCache = data || [];
+    await replaceSyncedRecords(STORES.CONTRIBUTORS, data || []);
+    await hydrateCachesFromIDB();
     renderContributorsTable(contributorsCache);
   } catch (err) {
     console.warn('Contributors fetch error:', err);
-    if (err.message && err.message.includes('schema cache')) {
+    if (contributorsCache.length > 0) {
+      renderContributorsTable(contributorsCache);
+    } else if (err.message && err.message.includes('schema cache')) {
       allContributorsTableBody.innerHTML = `
         <tr>
           <td colspan="6" style="text-align:center; color:#f59e0b; padding:18px;">
@@ -1265,10 +1919,6 @@ async function loadContributorsTable() {
     } else {
       allContributorsTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#f87171;">Failed to load contributors.</td></tr>`;
     }
-    // Also render any local entries if present
-    if (contributorsCache.length > 0) {
-      renderContributorsTable(contributorsCache);
-    }
   }
 }
 
@@ -1279,16 +1929,24 @@ function renderContributorsTable(contributors) {
     return;
   }
 
-  allContributorsTableBody.innerHTML = contributors.map(c => `
-    <tr>
-      <td><strong>${c.full_name}</strong></td>
-      <td><code>${c.username}</code></td>
-      <td><code>${c.password}</code></td>
-      <td>${c.mobile || '-'}</td>
-      <td>${c.designation || '-'}</td>
-      <td style="color:var(--text-muted); font-size:0.85rem; font-weight:600;">${formatDateDMY(c.created_at)}</td>
-    </tr>
-  `).join('');
+  allContributorsTableBody.innerHTML = contributors.map(c => {
+    const syncTag =
+      c._sync_status === 'pending'
+        ? '<span class="sync-badge-inline sync-badge-pending">⏳ Pending</span>'
+        : c._sync_status === 'error'
+          ? '<span class="sync-badge-inline sync-badge-error">⚠️ Error</span>'
+          : '';
+    return `
+      <tr>
+        <td><strong>${c.full_name}</strong>${syncTag}</td>
+        <td><code>${c.username}</code></td>
+        <td><code>${c.password}</code></td>
+        <td>${c.mobile || '-'}</td>
+        <td>${c.designation || '-'}</td>
+        <td style="color:var(--text-muted); font-size:0.85rem; font-weight:600;">${formatDateDMY(c.created_at)}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 if (formContributor) {
@@ -1297,6 +1955,7 @@ if (formContributor) {
     showAlert(null);
 
     const contribPayload = {
+      id: generateUUID(),
       full_name: document.getElementById('c_name').value.trim(),
       username: document.getElementById('c_username').value.trim(),
       password: document.getElementById('c_password').value.trim(),
@@ -1304,33 +1963,26 @@ if (formContributor) {
       designation: document.getElementById('c_designation').value.trim() || null
     };
 
-    if (!isSupabaseConfigured) {
-      contributorsCache.unshift({ id: 'c-' + Date.now(), created_at: new Date().toISOString(), ...contribPayload });
-      showToast(`Contributor ${contribPayload.full_name} registered!`);
-      formContributor.reset();
-      loadContributorsTable();
+    if (contributorsCache.some((c) => c.username === contribPayload.username)) {
+      showAlert('A contributor with this username already exists.');
       return;
     }
 
     try {
-      const { data, error } = await supabase.from('contributors').insert([contribPayload]).select().single();
-      if (error) {
-        if (error.message.includes('schema cache') || error.code === 'PGRST205') {
-          // Table doesn't exist yet on remote Supabase instance
-          contributorsCache.unshift({ id: 'c-' + Date.now(), created_at: new Date().toISOString(), ...contribPayload });
-          showAlert('Notice: Table "public.contributors" is not created in Supabase yet. Run the SQL script from supabase_setup.sql in your Supabase SQL Editor. Contributor registered in local session.', 'warning');
-          showToast(`Contributor ${contribPayload.full_name} saved locally!`);
-          formContributor.reset();
-          renderContributorsTable(contributorsCache);
-          return;
-        }
-        if (error.message.includes('username')) throw new Error('A contributor with this username already exists.');
-        throw error;
-      }
+      const result = await syncEngine.saveEntity({
+        entity: 'contributors',
+        payload: contribPayload,
+        summary: `${contribPayload.full_name} (@${contribPayload.username})`
+      });
 
-      showToast(`Contributor ${data.full_name} registered successfully!`);
+      await hydrateCachesFromIDB();
+      if (result.mode === 'offline_queued') {
+        showToast(`Contributor ${contribPayload.full_name} saved offline — will auto-sync!`);
+      } else {
+        showToast(`Contributor ${result.data.full_name} registered & synced!`);
+      }
       formContributor.reset();
-      loadContributorsTable();
+      renderContributorsTable(contributorsCache);
     } catch (err) {
       showAlert('Error registering contributor: ' + err.message);
     }
@@ -1381,67 +2033,29 @@ const btnExportFarmersExcel = document.getElementById('btnExportFarmersExcel');
 const btnExportFarmersPDF = document.getElementById('btnExportFarmersPDF');
 
 async function loadDashboardData() {
-  if (!isSupabaseConfigured) {
-    computeAndRenderDashboard();
+  // 1. Instant Paint from IndexedDB offline store
+  await hydrateCachesFromIDB();
+  populateFilterOptions();
+  computeAndRenderDashboard();
+
+  if (!isSupabaseConfigured || !navigator.onLine) {
     return;
   }
 
+  // 2. Sync any pending offline items first, then pull fresh data into IndexedDB
   try {
-    const isDealer = currentUser?.role === 'dealer' && isValidUUID(currentUser.dealer?.id);
-
-    // Parallel fetch of all related data:
-    // All dealers are allowed to view and select all registered farmers registered by all dealers
-    const [farmersRes, dealersRes] = await Promise.all([
-      supabase.from('farmers').select('*').order('farmer_name', { ascending: true }),
-      supabase.from('dealers').select('*').order('dealer_name', { ascending: true })
-    ]);
-
-    farmersCache = farmersRes.data || [];
-    dealersCache = dealersRes.data || [];
-
-    // Fetch unified transactions (Dealer gets only their own transactions)
-    let txData = [];
-    let txQuery = supabase.from('transactions').select('*').order('created_at', { ascending: false });
-    if (isDealer) {
-      txQuery = txQuery.eq('dealer_id', currentUser.dealer.id);
-    }
-    const txRes = await txQuery;
-    if (!txRes.error && txRes.data) {
-      txData = txRes.data;
-    } else {
-      let txQueryAlt = supabase.from('Transaction').select('*').order('created_at', { ascending: false });
-      if (isDealer) {
-        txQueryAlt = txQueryAlt.eq('dealer_id', currentUser.dealer.id);
-      }
-      const txResAlt = await txQueryAlt;
-      if (!txResAlt.error && txResAlt.data) {
-        txData = txResAlt.data;
-      }
+    const syncState = syncEngine.getState();
+    if (syncState.autoSync && syncState.pendingCount > 0) {
+      await syncEngine.syncPendingQueue();
     }
 
-    // If dealer has transactions with a farmer registered before dealer_id association, fetch those farmers
-    if (isDealer && txData.length > 0) {
-      const neededFarmerIds = txData
-        .map(t => t.customer_id || t.farmer_id)
-        .filter(Boolean)
-        .filter(id => !farmersCache.some(f => f.id === id));
-      if (neededFarmerIds.length > 0) {
-        const { data: missingFarmers } = await supabase.from('farmers').select('*').in('id', neededFarmerIds);
-        if (missingFarmers && missingFarmers.length > 0) {
-          farmersCache = [...farmersCache, ...missingFarmers];
-        }
-      }
+    const ok = await refreshOfflineCacheFromSupabase({ silent: true });
+    if (ok) {
+      populateFilterOptions();
+      computeAndRenderDashboard();
     }
-
-    transactionsCache = txData;
-    salesCache = transactionsCache.filter(t => (t.transaction_type || '').toUpperCase() === 'ISSUED');
-    registersCache = transactionsCache.filter(t => (t.transaction_type || '').toUpperCase() !== 'ISSUED');
-
-    populateFilterOptions();
-    computeAndRenderDashboard();
   } catch (err) {
-    console.error('Error loading dashboard:', err);
-    showToast('Failed to refresh dashboard data: ' + err.message, false);
+    console.warn('Dashboard background sync notice:', err);
   }
 }
 
@@ -1740,10 +2354,17 @@ function computeAndRenderDashboard() {
         ? `<div style="font-size:0.75rem; color:#93c5fd; margin-top:2px;">Reg by: ${regDealer.dealer_name}</div>` 
         : '';
 
+      const syncBadge =
+        f._sync_status === 'pending'
+          ? '<span class="sync-badge-inline sync-badge-pending">⏳ Pending</span>'
+          : f._sync_status === 'error'
+            ? '<span class="sync-badge-inline sync-badge-error">⚠️ Sync Error</span>'
+            : '';
+
       return `
         <tr>
           <td>
-            <strong>${f.farmer_name}</strong>
+            <strong>${f.farmer_name}</strong>${syncBadge}
             ${dealerTag}
           </td>
           <td><a href="tel:${f.mobile}" style="color:#60a5fa; text-decoration:none;">${f.mobile}</a></td>
@@ -2315,12 +2936,21 @@ btnResetFilters.addEventListener('click', () => {
   computeAndRenderDashboard();
 });
 
-btnRefreshDashboard.addEventListener('click', () => {
-  loadDashboardData();
-  showToast('Dashboard data refreshed.');
+btnRefreshDashboard.addEventListener('click', async () => {
+  await loadDashboardData();
+  showToast(navigator.onLine ? 'Dashboard synced & refreshed!' : 'Loaded from local offline storage.');
 });
 
-// Initial boot
-updateAuthUI();
-switchView('dashboard');
+// Initial boot (PWA + IndexedDB + Auto-Sync + UI)
+async function bootApp() {
+  await initDB();
+  await syncEngine.init();
+  await hydrateCachesFromIDB();
+  updateAuthUI();
+  switchView('dashboard');
+  registerServiceWorker();
+  updatePwaInstallUI();
+}
+
+bootApp();
 

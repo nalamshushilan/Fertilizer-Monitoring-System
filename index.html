@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Fertilizer & Dealer Management System</title>
+    <meta name="description" content="Offline-capable agricultural fertilizer stock, farmer registry & dealer sales monitoring system with Supabase auto-sync." />
+    <meta name="theme-color" content="#059669" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fertilizer Sys" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,17 +41,30 @@
         <button type="button" class="nav-btn hidden" data-view="contributor" id="tabContributor">👥 Add contributor</button>
       </nav>
 
-      <!-- User Identity & Logout -->
-      <div id="userProfileBar" class="user-badge hidden">
-        <span id="userRoleBadge" class="user-role-pill"></span>
-        <span id="userNameDisplay"></span>
-        <button type="button" id="btnLogout" class="btn-logout" title="Sign Out">✕</button>
-      </div>
+      <!-- Sync Status, PWA Install & User Identity -->
+      <div class="nav-actions">
+        <button type="button" id="btnSyncStatus" class="sync-pill sync-online" title="Open Sync & Offline Storage Manager">
+          <span class="sync-dot"></span>
+          <span id="syncStatusLabel">Online • Synced</span>
+          <span id="syncPendingBadge" class="sync-count-badge hidden">0</span>
+        </button>
 
-      <!-- Login CTA when logged out -->
-      <button type="button" id="btnLoginNav" class="nav-btn" style="border-color: var(--border);">
-        🔑 Sign In
-      </button>
+        <button type="button" id="btnInstallPwa" class="install-btn hidden" title="Install App for Offline Use">
+          📲 Install App
+        </button>
+
+        <!-- User Identity & Logout -->
+        <div id="userProfileBar" class="user-badge hidden">
+          <span id="userRoleBadge" class="user-role-pill"></span>
+          <span id="userNameDisplay"></span>
+          <button type="button" id="btnLogout" class="btn-logout" title="Sign Out">✕</button>
+        </div>
+
+        <!-- Login CTA when logged out -->
+        <button type="button" id="btnLoginNav" class="nav-btn" style="border-color: var(--border);">
+          🔑 Sign In
+        </button>
+      </div>
     </header>
 
     <!-- Global App Container -->
@@ -84,7 +105,7 @@
           <div id="dealerLoginFields">
             <div class="form-group">
               <label for="loginRegNo">Dealer Registration Number <span class="req">*</span></label>
-              <input type="text" id="loginRegNo" placeholder="e.g. DLR-001" autocomplete="username" />
+              <input type="text" id="loginRegNo" placeholder="Enter dealer registration number" autocomplete="username" />
             </div>
             <div class="form-group">
               <label for="loginDealerPass">Password <span class="req">*</span></label>
@@ -96,7 +117,7 @@
           <div id="contributorLoginFields" class="hidden">
             <div class="form-group">
               <label for="loginContributorUsername">Contributor Username <span class="req">*</span></label>
-              <input type="text" id="loginContributorUsername" placeholder="e.g. contrib1" autocomplete="username" />
+              <input type="text" id="loginContributorUsername" placeholder="Enter contributor username" autocomplete="username" />
             </div>
             <div class="form-group">
               <label for="loginContributorPass">Password <span class="req">*</span></label>
@@ -108,7 +129,7 @@
           <div id="adminLoginFields" class="hidden">
             <div class="form-group">
               <label for="adminKeyInput">Admin / Superadmin Key <span class="req">*</span></label>
-              <input type="password" id="adminKeyInput" placeholder="Enter admin password (default: admin123)" />
+              <input type="password" id="adminKeyInput" placeholder="Enter admin password" />
             </div>
           </div>
 
@@ -116,10 +137,6 @@
             Sign In & Continue
           </button>
         </form>
-
-        <div style="margin-top: 20px; font-size: 0.8rem; color: var(--text-muted); text-align: center; border-top: 1px solid var(--border); padding-top: 14px;">
-          💡 <em>Demo: Dealer <code>DLR-001</code> / pass <code>dealer123</code> • Admin: <code>admin123</code></em>
-        </div>
       </section>
 
       <!-- ======================================================== -->
@@ -917,6 +934,95 @@
         <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">© Copyright 2026. All rights reserved.</div>
       </div>
     </footer>
+
+    <!-- Sync & Offline Storage Manager Modal -->
+    <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3 id="syncModalTitle" style="font-size: 1.15rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+              <span>🔄</span> Sync &amp; Offline Storage Manager
+            </h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
+              IndexedDB local database, Supabase auto-sync queue &amp; PWA status
+            </p>
+          </div>
+          <button type="button" id="btnCloseSyncModal" class="btn-modal-close" title="Close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Connection & Auto-Sync Control Bar -->
+          <div class="sync-section-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+              <div>
+                <div style="font-size: 0.82rem; color: var(--text-muted);">Connection &amp; Sync State</div>
+                <div id="modalConnectionText" style="font-weight: 700; font-size: 1rem; margin-top: 2px;">🟢 Online &amp; Ready</div>
+                <div id="modalLastSyncedText" style="font-size: 0.78rem; color: #93c5fd; margin-top: 3px;">Last synced: Never</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <label class="toggle-label" title="Automatically upload offline entries when connection returns">
+                  <input type="checkbox" id="toggleAutoSync" checked />
+                  <span>Supabase Auto-Sync</span>
+                </label>
+                <button type="button" id="btnSyncNow" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.84rem;">
+                  🔄 Sync Now
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PWA Installation Status -->
+          <div class="sync-section-card" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div>
+              <div style="font-weight: 600; font-size: 0.9rem; color: #6ee7b7;">📲 PWA Installation &amp; App Cache</div>
+              <div id="modalPwaStatusText" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px;">
+                Checking offline service worker status...
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" id="btnModalInstallPwa" class="btn btn-primary hidden" style="padding: 8px 14px; font-size: 0.83rem;">
+                📲 Install App
+              </button>
+              <button type="button" id="btnRefreshOfflineCache" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.83rem; background: #1e40af;">
+                📥 Refresh Offline Cache
+              </button>
+            </div>
+          </div>
+
+          <!-- IndexedDB Storage Stats -->
+          <div class="sync-section-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <div style="font-weight: 600; font-size: 0.9rem; color: #bfdbfe;">🗄️ IndexedDB Local Storage</div>
+              <div id="idbQuotaText" style="font-size: 0.78rem; color: var(--text-muted);">Calculating storage...</div>
+            </div>
+            <div id="idbStatsGrid" class="storage-grid"></div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+              <button type="button" id="btnExportOfflineQueue" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">
+                💾 Export Queue Backup (JSON)
+              </button>
+              <button type="button" id="btnClearReadCache" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;">
+                🧹 Clear Read Cache (Safe)
+              </button>
+            </div>
+          </div>
+
+          <!-- Offline Outbox / Sync Queue -->
+          <div class="sync-section-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <div style="font-weight: 600; font-size: 0.9rem; color: #fde68a;">📤 Offline Sync Queue (<span id="modalQueueCount">0</span>)</div>
+              <button type="button" id="btnRetryAllFailed" class="btn btn-primary hidden" style="padding: 5px 12px; font-size: 0.78rem; background: #d97706;">
+                ↻ Retry All Failed
+              </button>
+            </div>
+            <div id="syncQueueList" class="sync-queue-list">
+              <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;">
+                ✅ All records are synced with Supabase.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Notification Toast -->
     <div id="toast" class="toast"></div>

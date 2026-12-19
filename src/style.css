@@ -23,7 +23,7 @@
   --warning: #d97706;
   --warning-bg: #fffbeb;
   --radius: 10px;
-  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --font: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
 }
 
 * {
@@ -755,6 +755,41 @@ code {
   flex-wrap: wrap;
 }
 
+/* EN / BN Language Toggle */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: #e0f2fe;
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: #0369a1;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.lang-btn:hover {
+  background: rgba(2, 132, 199, 0.12);
+}
+
+.lang-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.35);
+}
+
 .sync-pill {
   display: inline-flex;
   align-items: center;
@@ -1085,6 +1120,7 @@ code {
   .export-actions,
   #userProfileBar,
   #btnLoginNav,
+  #langToggle,
   #btnRefreshDashboard,
   #searchFarmerInput,
   #searchSalesInput,

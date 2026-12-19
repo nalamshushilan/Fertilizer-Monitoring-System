@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Standalone Client Libraries for PDF & Excel export -->
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -27,29 +27,34 @@
       <div class="nav-brand">
         <div class="brand-icon">🌱</div>
         <div>
-          <div class="brand-title">Fertilizer Monitoring System</div>
-          <div class="brand-sub">Farmer • Dealer Register • Sales</div>
+          <div class="brand-title" data-i18n="brand.title">Fertilizer Monitoring System</div>
+          <div class="brand-sub" data-i18n="brand.sub">Farmer • Dealer Register • Sales</div>
         </div>
       </div>
 
       <!-- Navigation Tabs -->
       <nav id="navTabs" class="nav-links">
-        <button type="button" class="nav-btn active" data-view="dashboard">📊 Dashboard</button>
-        <button type="button" class="nav-btn" data-view="form1" id="tabForm1">🌾 Add farmer</button>
-        <button type="button" class="nav-btn" data-view="form4" id="tabForm4">🏢 Add dealer</button>
-        <button type="button" class="nav-btn" data-view="form3" id="tabForm3">📑 Stock register</button>
-        <button type="button" class="nav-btn hidden" data-view="contributor" id="tabContributor">👥 Add contributor</button>
+        <button type="button" class="nav-btn active" data-view="dashboard" data-i18n="nav.dashboard">📊 Dashboard</button>
+        <button type="button" class="nav-btn" data-view="form1" id="tabForm1" data-i18n="nav.addFarmer">🌾 Add farmer</button>
+        <button type="button" class="nav-btn" data-view="form4" id="tabForm4" data-i18n="nav.addDealer">🏢 Add dealer</button>
+        <button type="button" class="nav-btn" data-view="form3" id="tabForm3" data-i18n="nav.stockRegister">📑 Stock register</button>
+        <button type="button" class="nav-btn hidden" data-view="contributor" id="tabContributor" data-i18n="nav.addContributor">👥 Add contributor</button>
       </nav>
 
-      <!-- Sync Status, PWA Install & User Identity -->
+      <!-- Language Switch, Sync Status, PWA Install & User Identity -->
       <div class="nav-actions">
-        <button type="button" id="btnSyncStatus" class="sync-pill sync-online" title="Open Sync & Offline Storage Manager">
+        <div id="langToggle" class="lang-toggle" role="group" aria-label="Language Switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="bn">বাংলা</button>
+        </div>
+
+        <button type="button" id="btnSyncStatus" class="sync-pill sync-online" data-i18n-title="sync.pillTitle" title="Open Sync & Offline Storage Manager">
           <span class="sync-dot"></span>
           <span id="syncStatusLabel">Online • Synced</span>
           <span id="syncPendingBadge" class="sync-count-badge hidden">0</span>
         </button>
 
-        <button type="button" id="btnInstallPwa" class="install-btn hidden" title="Install App for Offline Use">
+        <button type="button" id="btnInstallPwa" class="install-btn hidden" data-i18n="nav.installApp" title="Install App for Offline Use">
           📲 Install App
         </button>
 
@@ -57,11 +62,11 @@
         <div id="userProfileBar" class="user-badge hidden">
           <span id="userRoleBadge" class="user-role-pill"></span>
           <span id="userNameDisplay"></span>
-          <button type="button" id="btnLogout" class="btn-logout" title="Sign Out">✕</button>
+          <button type="button" id="btnLogout" class="btn-logout" data-i18n-title="nav.logoutTitle" title="Sign Out">✕</button>
         </div>
 
         <!-- Login CTA when logged out -->
-        <button type="button" id="btnLoginNav" class="nav-btn" style="border-color: var(--border);">
+        <button type="button" id="btnLoginNav" class="nav-btn" style="border-color: var(--border);" data-i18n="nav.signIn">
           🔑 Sign In
         </button>
       </div>
@@ -78,8 +83,8 @@
       <section id="viewAuth" class="auth-box hidden">
         <div class="auth-header">
           <div style="font-size: 2.2rem; margin-bottom: 8px;">🔐</div>
-          <h2 class="auth-title">System Sign In</h2>
-          <p style="color: var(--text-muted); font-size: 0.86rem;">
+          <h2 class="auth-title" data-i18n="auth.title">System Sign In</h2>
+          <p style="color: var(--text-muted); font-size: 0.86rem;" data-i18n="auth.desc">
             Dealers login with Registration Number. Admins login with Admin Key.
           </p>
         </div>
@@ -88,15 +93,15 @@
         <div class="radio-group" style="justify-content: center; margin-bottom: 20px;">
           <label class="radio-label">
             <input type="radio" name="loginRole" value="dealer" checked />
-            Dealer Login
+            <span data-i18n="auth.roleDealer">Dealer Login</span>
           </label>
           <label class="radio-label">
             <input type="radio" name="loginRole" value="contributor" />
-            Contributor Login
+            <span data-i18n="auth.roleContributor">Contributor Login</span>
           </label>
           <label class="radio-label">
             <input type="radio" name="loginRole" value="admin" />
-            Admin / Superadmin
+            <span data-i18n="auth.roleAdmin">Admin / Superadmin</span>
           </label>
         </div>
 
@@ -104,36 +109,36 @@
           <!-- Dealer Credential Inputs -->
           <div id="dealerLoginFields">
             <div class="form-group">
-              <label for="loginRegNo">Dealer Registration Number <span class="req">*</span></label>
-              <input type="text" id="loginRegNo" placeholder="Enter dealer registration number" autocomplete="username" />
+              <label for="loginRegNo"><span data-i18n="auth.regNoLabel">Dealer Registration Number</span> <span class="req">*</span></label>
+              <input type="text" id="loginRegNo" data-i18n-placeholder="auth.regNoPh" placeholder="Enter dealer registration number" autocomplete="username" />
             </div>
             <div class="form-group">
-              <label for="loginDealerPass">Password <span class="req">*</span></label>
-              <input type="password" id="loginDealerPass" placeholder="Enter dealer password" autocomplete="current-password" />
+              <label for="loginDealerPass"><span data-i18n="auth.passLabel">Password</span> <span class="req">*</span></label>
+              <input type="password" id="loginDealerPass" data-i18n-placeholder="auth.dealerPassPh" placeholder="Enter dealer password" autocomplete="current-password" />
             </div>
           </div>
 
           <!-- Contributor Credential Inputs -->
           <div id="contributorLoginFields" class="hidden">
             <div class="form-group">
-              <label for="loginContributorUsername">Contributor Username <span class="req">*</span></label>
-              <input type="text" id="loginContributorUsername" placeholder="Enter contributor username" autocomplete="username" />
+              <label for="loginContributorUsername"><span data-i18n="auth.contribUserLabel">Contributor Username</span> <span class="req">*</span></label>
+              <input type="text" id="loginContributorUsername" data-i18n-placeholder="auth.contribUserPh" placeholder="Enter contributor username" autocomplete="username" />
             </div>
             <div class="form-group">
-              <label for="loginContributorPass">Password <span class="req">*</span></label>
-              <input type="password" id="loginContributorPass" placeholder="Enter contributor password" autocomplete="current-password" />
+              <label for="loginContributorPass"><span data-i18n="auth.passLabel">Password</span> <span class="req">*</span></label>
+              <input type="password" id="loginContributorPass" data-i18n-placeholder="auth.contribPassPh" placeholder="Enter contributor password" autocomplete="current-password" />
             </div>
           </div>
 
           <!-- Admin Key Input -->
           <div id="adminLoginFields" class="hidden">
             <div class="form-group">
-              <label for="adminKeyInput">Admin / Superadmin Key <span class="req">*</span></label>
-              <input type="password" id="adminKeyInput" placeholder="Enter admin password" />
+              <label for="adminKeyInput"><span data-i18n="auth.adminKeyLabel">Admin / Superadmin Key</span> <span class="req">*</span></label>
+              <input type="password" id="adminKeyInput" data-i18n-placeholder="auth.adminKeyPh" placeholder="Enter admin password" />
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;" data-i18n="auth.submit">
             Sign In & Continue
           </button>
         </form>
@@ -149,42 +154,42 @@
             <span style="font-size:1.4rem;">🏪</span>
             <div>
               <div style="font-weight: 700; color: #0c4a6e;"><span id="dealerDashboardName">Dealer Store</span> <span id="dealerDashboardReg" style="color:#0369a1; font-weight: normal; font-size: 0.85rem;"></span></div>
-              <div style="font-size:0.8rem; color:#0369a1;">Private Dealership Dashboard: Displaying your own stock, sales, and registered farmers only</div>
+              <div style="font-size:0.8rem; color:#0369a1;" data-i18n="dash.privateDealerSub">Private Dealership Dashboard: Displaying your own stock, sales, and registered farmers only</div>
             </div>
           </div>
-          <span class="user-role-pill" style="background:#0284c7; font-size:0.8rem;">Private Dealer Mode</span>
+          <span class="user-role-pill" style="background:#0284c7; font-size:0.8rem;" data-i18n="dash.privateDealerPill">Private Dealer Mode</span>
         </div>
 
         <!-- Filter Bar -->
         <div class="filter-card">
           <div class="filter-header">
             <div>
-              <div class="filter-title">🔍 Dashboard Filters</div>
-              <div class="filter-sub">Filter data by Upazila, Union, Block, Ward, and Date range</div>
+              <div class="filter-title" data-i18n="dash.filtersTitle">🔍 Dashboard Filters</div>
+              <div class="filter-sub" data-i18n="dash.filtersSub">Filter data by Upazila, Union, Block, Ward, and Date range</div>
             </div>
-            <button type="button" id="btnPrintSummary" class="btn btn-primary" style="padding: 8px 16px; font-size: 0.85rem; height: 38px;">
+            <button type="button" id="btnPrintSummary" class="btn btn-primary" style="padding: 8px 16px; font-size: 0.85rem; height: 38px;" data-i18n="dash.printReport">
               🖨️ Print Report
             </button>
           </div>
           <div class="filter-bar">
             <!-- Dealer-wise Filter (Admin & Contributor Only) -->
             <div class="form-group" id="fg_filterDealer" style="margin-bottom: 0;">
-              <label for="filterDealer">🏢 Dealer</label>
+              <label for="filterDealer" data-i18n="dash.dealerLabel">🏢 Dealer</label>
               <select id="filterDealer">
-                <option value="">All Dealers</option>
+                <option value="" data-i18n="dash.allDealers">All Dealers</option>
               </select>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
-              <label for="filterUpazila">Upazila</label>
+              <label for="filterUpazila" data-i18n="dash.upazilaLabel">Upazila</label>
               <select id="filterUpazila">
-                <option value="">All Upazilas (Ukhiya)</option>
+                <option value="" data-i18n="dash.allUpazilas">All Upazilas (Ukhiya)</option>
                 <option value="Ukhiya">Ukhiya</option>
               </select>
             </div>
           <div class="form-group" style="margin-bottom: 0;">
-            <label for="filterUnion">Union</label>
+            <label for="filterUnion" data-i18n="dash.unionLabel">Union</label>
             <select id="filterUnion">
-              <option value="">All Unions (Ukhiya)</option>
+              <option value="" data-i18n="dash.allUnions">All Unions (Ukhiya)</option>
               <option value="Raja Palong">Raja Palong</option>
               <option value="Jalia Palong">Jalia Palong</option>
               <option value="Palong Khali">Palong Khali</option>
@@ -193,27 +198,27 @@
             </select>
           </div>
           <div class="form-group" style="margin-bottom: 0;">
-            <label for="filterBlock">Block</label>
+            <label for="filterBlock" data-i18n="dash.blockLabel">Block</label>
             <select id="filterBlock">
-              <option value="">All Blocks</option>
-              <option value="1">Block 1</option>
-              <option value="2">Block 2</option>
-              <option value="3">Block 3</option>
+              <option value="" data-i18n="dash.allBlocks">All Blocks</option>
+              <option value="1" data-i18n="dash.block1">Block 1</option>
+              <option value="2" data-i18n="dash.block2">Block 2</option>
+              <option value="3" data-i18n="dash.block3">Block 3</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom: 0;">
-            <label for="filterWard">Ward</label>
-            <input type="text" id="filterWard" placeholder="e.g. 1, 2, 3..." />
+            <label for="filterWard" data-i18n="dash.wardLabel">Ward</label>
+            <input type="text" id="filterWard" data-i18n-placeholder="dash.wardPh" placeholder="e.g. 1, 2, 3..." />
           </div>
           <div class="form-group" style="margin-bottom: 0;">
-            <label for="filterStartDate">From Date</label>
+            <label for="filterStartDate" data-i18n="dash.fromDate">From Date</label>
             <input type="date" id="filterStartDate" />
           </div>
           <div class="form-group" style="margin-bottom: 0;">
-            <label for="filterEndDate">To Date</label>
+            <label for="filterEndDate" data-i18n="dash.toDate">To Date</label>
             <input type="date" id="filterEndDate" />
           </div>
-          <button type="button" id="btnResetFilters" class="btn btn-secondary" style="height: 42px;">
+          <button type="button" id="btnResetFilters" class="btn btn-secondary" style="height: 42px;" data-i18n="dash.resetFilters">
             Reset Filters
           </button>
         </div>
@@ -247,7 +252,7 @@
         <div class="data-table-card">
           <div class="table-header">
             <div class="table-title" id="fertilizerTableTitle">🧪 Fertilizer Breakdown: Urea • TSP • MoP • DAP</div>
-            <button type="button" id="btnRefreshDashboard" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">
+            <button type="button" id="btnRefreshDashboard" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" data-i18n="dash.refreshData">
               🔄 Refresh Data
             </button>
           </div>
@@ -255,11 +260,11 @@
             <table>
               <thead>
                 <tr>
-                  <th>Fertilizer Name</th>
-                  <th>Opening Stock (kg)</th>
-                  <th>Received (kg)</th>
-                  <th>Fertilizer Sold / Issued (kg)</th>
-                  <th style="color:#0369a1;">Closing Stock (kg)</th>
+                  <th data-i18n="fert.colName">Fertilizer Name</th>
+                  <th data-i18n="fert.colOpening">Opening Stock (kg)</th>
+                  <th data-i18n="fert.colReceived">Received (kg)</th>
+                  <th data-i18n="fert.colSold">Fertilizer Sold / Issued (kg)</th>
+                  <th style="color:#0369a1;" data-i18n="fert.colClosing">Closing Stock (kg)</th>
                 </tr>
               </thead>
               <tbody id="fertilizerStatsBody">
@@ -278,7 +283,7 @@
           <div class="table-header" style="flex-wrap: wrap; gap: 12px;">
             <div>
               <div class="table-title" id="summaryReportTitle">📈 Summary Report</div>
-              <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+              <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" data-i18n="summary.sub">
                 Farmers received fertilizer, fertilizer sold & stock status breakdown (Closing = Opening + Received - Issued)
               </div>
             </div>
@@ -287,17 +292,17 @@
             <div class="export-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
               <div class="form-group" style="margin-bottom: 0; min-width: 140px;">
                 <select id="summaryGroupBy" style="padding: 6px 10px; font-size: 0.82rem; height: 34px;">
-                  <option value="detailed">Group: Union + Block + Ward + Date</option>
-                  <option value="union">Group: Union-wise</option>
-                  <option value="block">Group: Block-wise</option>
-                  <option value="ward">Group: Ward-wise</option>
-                  <option value="date">Group: Date-wise</option>
+                  <option value="detailed" data-i18n="summary.groupDetailed">Group: Union + Block + Ward + Date</option>
+                  <option value="union" data-i18n="summary.groupUnion">Group: Union-wise</option>
+                  <option value="block" data-i18n="summary.groupBlock">Group: Block-wise</option>
+                  <option value="ward" data-i18n="summary.groupWard">Group: Ward-wise</option>
+                  <option value="date" data-i18n="summary.groupDate">Group: Date-wise</option>
                 </select>
               </div>
-              <button type="button" id="btnExportExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;">
+              <button type="button" id="btnExportExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;" data-i18n="btn.exportExcel">
                 📊 Export Excel
               </button>
-              <button type="button" id="btnExportPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;">
+              <button type="button" id="btnExportPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;" data-i18n="btn.exportPDF">
                 📄 Export PDF
               </button>
             </div>
@@ -307,16 +312,16 @@
             <table id="summaryReportTable">
               <thead>
                 <tr>
-                  <th id="thGrouping">Grouping</th>
-                  <th>Date</th>
-                  <th>Union</th>
-                  <th>Block</th>
-                  <th>Ward</th>
-                  <th style="text-align: right;">Farmers Received</th>
-                  <th style="text-align: right;">Opening Stock (kg)</th>
-                  <th style="text-align: right;">Received (kg)</th>
-                  <th style="text-align: right;">Sold / Issued (kg)</th>
-                  <th style="text-align: right; color:#0369a1;">Closing Stock (kg)</th>
+                  <th id="thGrouping" data-i18n="summary.colGrouping">Grouping</th>
+                  <th data-i18n="summary.colDate">Date</th>
+                  <th data-i18n="summary.colUnion">Union</th>
+                  <th data-i18n="summary.colBlock">Block</th>
+                  <th data-i18n="summary.colWard">Ward</th>
+                  <th style="text-align: right;" data-i18n="summary.colFarmers">Farmers Received</th>
+                  <th style="text-align: right;" data-i18n="summary.colOpening">Opening Stock (kg)</th>
+                  <th style="text-align: right;" data-i18n="summary.colReceived">Received (kg)</th>
+                  <th style="text-align: right;" data-i18n="summary.colSold">Sold / Issued (kg)</th>
+                  <th style="text-align: right; color:#0369a1;" data-i18n="summary.colClosing">Closing Stock (kg)</th>
                 </tr>
               </thead>
               <tbody id="summaryTableBody">
@@ -339,16 +344,16 @@
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
               <div>
                 <div class="table-title" id="recentSalesTitle">📋 Recent Sales Records</div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" data-i18n="sales.sub">
                   Transactions filtered by location and date
                 </div>
               </div>
               <!-- Export Actions for Sales -->
               <div class="export-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <button type="button" id="btnExportSalesExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;">
+                <button type="button" id="btnExportSalesExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;" data-i18n="btn.exportExcel">
                   📊 Export Excel
                 </button>
-                <button type="button" id="btnExportSalesPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;">
+                <button type="button" id="btnExportSalesPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;" data-i18n="btn.exportPDF">
                   📄 Export PDF
                 </button>
               </div>
@@ -356,7 +361,7 @@
 
             <!-- Search Section for Recent Sales Records -->
             <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border);">
-              <input type="text" id="searchSalesInput" placeholder="🔍 Search sales by farmer, NID, serial no, fertilizer, date..." style="max-width: 380px; padding: 7px 14px; font-size: 0.85rem; height: 36px;" />
+              <input type="text" id="searchSalesInput" data-i18n-placeholder="sales.searchPh" placeholder="🔍 Search sales by farmer, NID, serial no, fertilizer, date..." style="max-width: 380px; padding: 7px 14px; font-size: 0.85rem; height: 36px;" />
               <span id="salesBadgeCount" class="user-role-pill" style="background:#0284c7; white-space:nowrap; padding: 4px 10px; font-size: 0.78rem;">0 Records</span>
             </div>
           </div>
@@ -364,17 +369,17 @@
             <table id="recentSalesTable">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Register Serial</th>
-                  <th>Farmer Name</th>
-                  <th>Farmer Location</th>
-                  <th>Fertilizer</th>
-                  <th>Quantity (kg)</th>
+                  <th data-i18n="sales.colDate">Date</th>
+                  <th data-i18n="sales.colSerial">Register Serial</th>
+                  <th data-i18n="sales.colFarmer">Farmer Name</th>
+                  <th data-i18n="sales.colLocation">Farmer Location</th>
+                  <th data-i18n="sales.colFertilizer">Fertilizer</th>
+                  <th data-i18n="sales.colQty">Quantity (kg)</th>
                 </tr>
               </thead>
               <tbody id="recentSalesTableBody">
                 <tr>
-                  <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                  <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;" data-i18n="sales.empty">
                     No sales records found for this filter.
                   </td>
                 </tr>
@@ -389,16 +394,16 @@
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
               <div>
                 <div class="table-title" id="farmersDirectoryTitle">👨‍🌾 Registered Farmers Directory</div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" data-i18n="farmers.sub">
                   Filtered by selected Upazila / Union / Block / Ward
                 </div>
               </div>
               <!-- Export Actions for Farmers -->
               <div class="export-actions">
-                <button type="button" id="btnExportFarmersExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;">
+                <button type="button" id="btnExportFarmersExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;" data-i18n="btn.exportExcel">
                   📊 Export Excel
                 </button>
-                <button type="button" id="btnExportFarmersPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;">
+                <button type="button" id="btnExportFarmersPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;" data-i18n="btn.exportPDF">
                   📄 Export PDF
                 </button>
               </div>
@@ -406,7 +411,7 @@
 
             <!-- Search Section just below the title, left-aligned -->
             <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border);">
-              <input type="text" id="searchFarmerInput" placeholder="🔍 Search farmer by name, NID, mobile..." style="max-width: 320px; padding: 7px 14px; font-size: 0.85rem; height: 36px;" />
+              <input type="text" id="searchFarmerInput" data-i18n-placeholder="farmers.searchPh" placeholder="🔍 Search farmer by name, NID, mobile..." style="max-width: 320px; padding: 7px 14px; font-size: 0.85rem; height: 36px;" />
               <span id="farmerBadgeCount" class="user-role-pill" style="background:#0284c7; white-space:nowrap; padding: 4px 10px; font-size: 0.78rem;">0 Farmers</span>
             </div>
           </div>
@@ -414,12 +419,12 @@
             <table>
               <thead>
                 <tr>
-                  <th>Farmer Name</th>
-                  <th>Mobile</th>
-                  <th>NID</th>
-                  <th>Address (Village, Ward, Block, Union, Upazila)</th>
-                  <th>Land Info</th>
-                  <th>Crop Produced</th>
+                  <th data-i18n="farmers.colName">Farmer Name</th>
+                  <th data-i18n="farmers.colMobile">Mobile</th>
+                  <th data-i18n="farmers.colNid">NID</th>
+                  <th data-i18n="farmers.colAddress">Address (Village, Ward, Block, Union, Upazila)</th>
+                  <th data-i18n="farmers.colLand">Land Info</th>
+                  <th data-i18n="farmers.colCrop">Crop Produced</th>
                 </tr>
               </thead>
               <tbody id="registeredFarmersTableBody">
@@ -441,8 +446,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">🌾 Add farmer</h2>
-              <p class="card-desc">Register farmer personal identity, address, landholding, and crop production.</p>
+              <h2 class="card-title" data-i18n="f1.title">🌾 Add farmer</h2>
+              <p class="card-desc" data-i18n="f1.desc">Register farmer personal identity, address, landholding, and crop production.</p>
             </div>
           </div>
 
@@ -450,23 +455,23 @@
           <div class="raw-farmer-search-card" style="background: #f0f9ff; border: 1.5px solid #7dd3fc; border-radius: 10px; padding: 18px 20px; margin-bottom: 24px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
               <div style="font-weight: 700; font-size: 1rem; color: #0369a1; display: flex; align-items: center; gap: 8px;">
-                <span>🔎</span> Search Raw Farmer List (Reference)
+                <span>🔎</span> <span data-i18n="f1.rawTitle">Search Raw Farmer List (Reference)</span>
               </div>
-              <span style="font-size: 0.8rem; background: #e0f2fe; color: #0369a1; padding: 3px 10px; border-radius: 999px; border: 1px solid #7dd3fc; font-weight: 600;">
+              <span style="font-size: 0.8rem; background: #e0f2fe; color: #0369a1; padding: 3px 10px; border-radius: 999px; border: 1px solid #7dd3fc; font-weight: 600;" data-i18n="f1.rawBadge">
                 Auto-fills Part 1 to 4
               </span>
             </div>
-            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
-              Search reference list by <strong>NID</strong> or <strong>Mobile number</strong>. If found, basic info (1 to 4) auto-fills and you only fill remaining fields (5 to 8). If not found, you can type basic info (1 to 4) manually.
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;" data-i18n="f1.rawDesc">
+              Search reference list by NID or Mobile number. If found, basic info (1 to 4) auto-fills and you only fill remaining fields (5 to 8). If not found, you can type basic info (1 to 4) manually.
             </p>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
               <div style="flex: 1; min-width: 240px;">
-                <input type="text" id="rawFarmerSearchInput" placeholder="Enter NID or Mobile number to search..." style="width: 100%; padding: 11px 14px; border-radius: 8px;" />
+                <input type="text" id="rawFarmerSearchInput" data-i18n-placeholder="f1.rawPh" placeholder="Enter NID or Mobile number to search..." style="width: 100%; padding: 11px 14px; border-radius: 8px;" />
               </div>
-              <button type="button" id="btnSearchRawFarmer" class="btn btn-primary" style="padding: 10px 22px;">
-                <span>🔍 Search</span>
+              <button type="button" id="btnSearchRawFarmer" class="btn btn-primary" style="padding: 10px 22px;" data-i18n="f1.rawSearchBtn">
+                🔍 Search
               </button>
-              <button type="button" id="btnClearRawSearch" class="btn btn-secondary" style="padding: 10px 16px;" title="Clear search">
+              <button type="button" id="btnClearRawSearch" class="btn btn-secondary" style="padding: 10px 16px;" data-i18n="f1.rawClearBtn" title="Clear search">
                 Clear
               </button>
             </div>
@@ -476,41 +481,41 @@
           <form id="formFarmer">
             <!-- 1. Farmer's Name -->
             <div class="form-group">
-              <label for="f_name">1. Farmer’s Name <span class="req">*</span></label>
-              <input type="text" id="f_name" placeholder="Full name of farmer" required />
+              <label for="f_name"><span data-i18n="f1.nameLabel">1. Farmer’s Name</span> <span class="req">*</span></label>
+              <input type="text" id="f_name" data-i18n-placeholder="f1.namePh" placeholder="Full name of farmer" required />
             </div>
 
             <!-- 2. Address -->
             <div class="form-section">
-              <div class="section-legend">📍 2. Address</div>
+              <div class="section-legend" data-i18n="f1.addrLegend">📍 2. Address</div>
               <div class="form-grid">
                 <div class="form-group">
-                  <label for="f_village">• Village <span class="req">*</span></label>
-                  <input type="text" id="f_village" placeholder="Village name" required />
+                  <label for="f_village"><span data-i18n="f1.villageLabel">• Village</span> <span class="req">*</span></label>
+                  <input type="text" id="f_village" data-i18n-placeholder="f1.villagePh" placeholder="Village name" required />
                 </div>
                 <div class="form-group">
-                  <label for="f_block">• Block <span class="req">*</span></label>
+                  <label for="f_block"><span data-i18n="f1.blockLabel">• Block</span> <span class="req">*</span></label>
                   <select id="f_block" required>
-                    <option value="">Select Block (1, 2, or 3)</option>
-                    <option value="1">Block 1</option>
-                    <option value="2">Block 2</option>
-                    <option value="3">Block 3</option>
+                    <option value="" data-i18n="f1.selectBlock">Select Block (1, 2, or 3)</option>
+                    <option value="1" data-i18n="dash.block1">Block 1</option>
+                    <option value="2" data-i18n="dash.block2">Block 2</option>
+                    <option value="3" data-i18n="dash.block3">Block 3</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="f_ward">• Ward <span class="req">*</span></label>
-                  <input type="text" id="f_ward" placeholder="Ward no. (e.g. Ward 1)" required />
+                  <label for="f_ward"><span data-i18n="f1.wardLabel">• Ward</span> <span class="req">*</span></label>
+                  <input type="text" id="f_ward" data-i18n-placeholder="f1.wardPh" placeholder="Ward no. (e.g. Ward 1)" required />
                 </div>
                 <div class="form-group">
-                  <label for="f_upazila">• Upazila <span class="req">*</span></label>
+                  <label for="f_upazila"><span data-i18n="f1.upazilaLabel">• Upazila</span> <span class="req">*</span></label>
                   <select id="f_upazila" required>
                     <option value="Ukhiya" selected>Ukhiya</option>
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="f_union">• Union <span class="req">*</span></label>
+                  <label for="f_union"><span data-i18n="f1.unionLabel">• Union</span> <span class="req">*</span></label>
                   <select id="f_union" required>
-                    <option value="">Select Union</option>
+                    <option value="" data-i18n="f1.selectUnion">Select Union</option>
                     <option value="Raja Palong">Raja Palong</option>
                     <option value="Jalia Palong">Jalia Palong</option>
                     <option value="Palong Khali">Palong Khali</option>
@@ -524,27 +529,27 @@
             <!-- 3 & 4. Identification (Unique) -->
             <div class="form-grid">
               <div class="form-group">
-                <label for="f_nid">3. NID (National ID) <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                <input type="text" id="f_nid" placeholder="Unique NID number (10, 13, or 17 digits)" required />
+                <label for="f_nid"><span data-i18n="f1.nidLabel">3. NID (National ID)</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                <input type="text" id="f_nid" data-i18n-placeholder="f1.nidPh" placeholder="Unique NID number (10, 13, or 17 digits)" required />
               </div>
               <div class="form-group">
-                <label for="f_mobile">4. Mobile Number <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                <input type="tel" id="f_mobile" placeholder="e.g. 01712345678" required />
+                <label for="f_mobile"><span data-i18n="f1.mobileLabel">4. Mobile Number</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                <input type="tel" id="f_mobile" data-i18n-placeholder="f1.mobilePh" placeholder="e.g. 01712345678" required />
               </div>
             </div>
 
             <!-- 5, 6, 7. Land Info -->
             <div class="form-section">
-              <div class="section-legend">🗺️ 5. Land Info</div>
+              <div class="section-legend" data-i18n="f1.landLegend">🗺️ 5. Land Info</div>
 
               <div class="form-group">
-                <label for="f_land_area">6. Land Area (in Decimal) <span class="req">*</span></label>
-                <input type="number" id="f_land_area" step="0.01" min="0.1" placeholder="e.g. 50.5" required />
+                <label for="f_land_area"><span data-i18n="f1.landAreaLabel">6. Land Area (in Decimal)</span> <span class="req">*</span></label>
+                <input type="number" id="f_land_area" step="0.01" min="0.1" data-i18n-placeholder="f1.landAreaPh" placeholder="e.g. 50.5" required />
               </div>
 
               <!-- 7. Land Type -->
               <div class="form-group">
-                <label>7. Land Type <span class="req">*</span></label>
+                <label><span data-i18n="f1.landTypeLabel">7. Land Type</span> <span class="req">*</span></label>
                 <div class="radio-group">
                   <label class="radio-label">
                     <input type="radio" name="land_type" value="Khotian vukto" checked />
@@ -563,26 +568,26 @@
 
               <!-- 11.1. Khotian vukto details -->
               <div id="sectionKhotian" class="form-group" style="margin-top: 12px;">
-                <label for="f_khotian_no">11.1. Khotian no. <span class="req">*</span></label>
-                <input type="text" id="f_khotian_no" placeholder="Enter Khotian number" />
+                <label for="f_khotian_no"><span data-i18n="f1.khotianLabel">11.1. Khotian no.</span> <span class="req">*</span></label>
+                <input type="text" id="f_khotian_no" data-i18n-placeholder="f1.khotianPh" placeholder="Enter Khotian number" />
               </div>
 
               <!-- 11.2. Borga details -->
               <div id="sectionBorga" class="form-grid hidden" style="margin-top: 12px; background: #e0f2fe; border: 1px solid #bae6fd; padding: 14px; border-radius: 8px;">
                 <div class="form-group">
-                  <label for="f_borga_name">• Land Owner Name <span class="req">*</span></label>
-                  <input type="text" id="f_borga_name" placeholder="Owner's full name" />
+                  <label for="f_borga_name"><span data-i18n="f1.borgaName">• Land Owner Name</span> <span class="req">*</span></label>
+                  <input type="text" id="f_borga_name" data-i18n-placeholder="f1.borgaNamePh" placeholder="Owner's full name" />
                 </div>
                 <div class="form-group">
-                  <label for="f_borga_mobile">• Mobile <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                  <input type="tel" id="f_borga_mobile" placeholder="Owner's mobile" />
+                  <label for="f_borga_mobile"><span data-i18n="f1.borgaMobile">• Mobile</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                  <input type="tel" id="f_borga_mobile" data-i18n-placeholder="f1.borgaMobilePh" placeholder="Owner's mobile" />
                 </div>
                 <div class="form-group">
-                  <label for="f_borga_nid">• NID <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                  <input type="text" id="f_borga_nid" placeholder="Owner's NID" />
+                  <label for="f_borga_nid"><span data-i18n="f1.borgaNid">• NID</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                  <input type="text" id="f_borga_nid" data-i18n-placeholder="f1.borgaNidPh" placeholder="Owner's NID" />
                 </div>
                 <div class="form-group">
-                  <label for="f_borga_type">• Type of Borga <span class="req">*</span></label>
+                  <label for="f_borga_type"><span data-i18n="f1.borgaType">• Type of Borga</span> <span class="req">*</span></label>
                   <select id="f_borga_type">
                     <option value="Regular">Regular</option>
                     <option value="irregular">Irregular</option>
@@ -593,23 +598,23 @@
               <!-- 11.3. PF Land details -->
               <div id="sectionPF" class="form-grid hidden" style="margin-top: 12px; background: #e0f2fe; border: 1px solid #bae6fd; padding: 14px; border-radius: 8px;">
                 <div class="form-group">
-                  <label for="f_pf_name">• Authority / Owner Name <span class="req">*</span></label>
-                  <input type="text" id="f_pf_name" placeholder="Name" />
+                  <label for="f_pf_name"><span data-i18n="f1.pfName">• Authority / Owner Name</span> <span class="req">*</span></label>
+                  <input type="text" id="f_pf_name" data-i18n-placeholder="f1.pfNamePh" placeholder="Name" />
                 </div>
                 <div class="form-group">
-                  <label for="f_pf_mobile">• Mobile <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                  <input type="tel" id="f_pf_mobile" placeholder="Mobile" />
+                  <label for="f_pf_mobile"><span data-i18n="f1.pfMobile">• Mobile</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                  <input type="tel" id="f_pf_mobile" data-i18n-placeholder="f1.pfMobilePh" placeholder="Mobile" />
                 </div>
                 <div class="form-group">
-                  <label for="f_pf_nid">• NID <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                  <input type="text" id="f_pf_nid" placeholder="NID" />
+                  <label for="f_pf_nid"><span data-i18n="f1.pfNid">• NID</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                  <input type="text" id="f_pf_nid" data-i18n-placeholder="f1.pfNidPh" placeholder="NID" />
                 </div>
               </div>
             </div>
 
             <!-- 8. Crop name produce in that land -->
             <div class="form-section">
-              <div class="section-legend">🌾 8. Crop Name Produce in that Land</div>
+              <div class="section-legend" data-i18n="f1.cropLegend">🌾 8. Crop Name Produce in that Land</div>
               <div class="radio-group">
                 <label class="radio-label">
                   <input type="radio" name="crop_type" value="Paddy (Aus)" checked />
@@ -635,12 +640,12 @@
 
               <!-- If Other then write -->
               <div id="sectionOtherCrop" class="form-group hidden" style="margin-top: 14px;">
-                <label for="f_other_crop">If Other, please specify crop name: <span class="req">*</span></label>
-                <input type="text" id="f_other_crop" placeholder="Specify crop details..." />
+                <label for="f_other_crop"><span data-i18n="f1.otherCropLabel">If Other, please specify crop name:</span> <span class="req">*</span></label>
+                <input type="text" id="f_other_crop" data-i18n-placeholder="f1.otherCropPh" placeholder="Specify crop details..." />
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <button type="submit" class="btn btn-primary" style="width: 100%;" data-i18n="f1.submitBtn">
               💾 Save Farmer's Info
             </button>
           </form>
@@ -654,28 +659,28 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">📑 Stock register</h2>
-              <p class="card-desc">Daily fertilizer stock balance register. Closing Stock = Opening Stock + Received - Issued.</p>
+              <h2 class="card-title" data-i18n="f3.title">📑 Stock register</h2>
+              <p class="card-desc" data-i18n="f3.desc">Daily fertilizer stock balance register. Closing Stock = Opening Stock + Received - Issued.</p>
             </div>
           </div>
 
           <!-- Formula Banner -->
           <div style="margin-bottom: 20px; padding: 12px 16px; background: #e0f2fe; border: 1.5px solid #7dd3fc; border-radius: 8px; font-size: 0.88rem; color: #0c4a6e; display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 1.1rem;">📐</span>
-            <span><strong>Stock Register Formula:</strong> <code>Closing Stock = Opening Stock + Received - Issued</code></span>
+            <span><strong data-i18n="f3.formulaTitle">Stock Register Formula:</strong> <code>Closing Stock = Opening Stock + Received - Issued</code></span>
           </div>
 
           <form id="formRegister">
             <div class="form-grid">
               <!-- 1. Transaction Date -->
               <div class="form-group">
-                <label for="r_date">Transaction Date <span class="req">*</span></label>
+                <label for="r_date"><span data-i18n="f3.dateLabel">Transaction Date</span> <span class="req">*</span></label>
                 <input type="date" id="r_date" required />
               </div>
 
               <!-- 2. Fertilizer Name -->
               <div class="form-group">
-                <label for="r_fertilizer">Fertilizer Name <span class="req">*</span></label>
+                <label for="r_fertilizer"><span data-i18n="f3.fertLabel">Fertilizer Name</span> <span class="req">*</span></label>
                 <select id="r_fertilizer" required>
                   <option value="Urea">Urea</option>
                   <option value="TSP">TSP</option>
@@ -686,48 +691,48 @@
 
               <!-- 3. Transaction Type -->
               <div class="form-group">
-                <label for="r_transaction_type">Transaction Type <span class="req">*</span></label>
+                <label for="r_transaction_type"><span data-i18n="f3.typeLabel">Transaction Type</span> <span class="req">*</span></label>
                 <select id="r_transaction_type" required>
-                  <option value="OPENING" selected>OPENING</option>
-                  <option value="RECEIVED">RECEIVED</option>
-                  <option value="ISSUED">ISSUED</option>
+                  <option value="OPENING" selected data-i18n="f3.typeOpening">OPENING</option>
+                  <option value="RECEIVED" data-i18n="f3.typeReceived">RECEIVED</option>
+                  <option value="ISSUED" data-i18n="f3.typeIssued">ISSUED</option>
                 </select>
               </div>
 
               <!-- 4. Reference No. -->
               <div class="form-group">
-                <label for="r_reference_no">Reference No. <span class="req">*</span></label>
-                <input type="text" id="r_reference_no" value="Opening Balance" placeholder="e.g. Opening Balance, Challan No, Memo No" required />
+                <label for="r_reference_no"><span data-i18n="f3.refLabel">Reference No.</span> <span class="req">*</span></label>
+                <input type="text" id="r_reference_no" value="Opening Balance" data-i18n-placeholder="f3.refPh" placeholder="e.g. Opening Balance, Challan No, Memo No" required />
               </div>
 
               <!-- Registered Farmer Dropdown (active when ISSUED / Sales) -->
               <div class="form-group full-width" id="fg_farmer_select" style="display: none;">
-                <label for="r_farmer_id">Select Registered Farmer <span class="req">*</span></label>
+                <label for="r_farmer_id"><span data-i18n="f3.farmerSelectLabel">Select Registered Farmer</span> <span class="req">*</span></label>
                 <select id="r_farmer_id">
-                  <option value="">-- Choose Registered Farmer (Search by NID/Name) --</option>
+                  <option value="" data-i18n="f3.farmerChooseOpt">-- Choose Registered Farmer (Search by NID/Name) --</option>
                 </select>
               </div>
 
               <!-- 7. Received Qty -->
               <div class="form-group" id="fg_received_qty">
-                <label for="r_received_qty">Received Qty (kg) <span class="req">*</span></label>
+                <label for="r_received_qty"><span data-i18n="f3.recQtyLabel">Received Qty (kg)</span> <span class="req">*</span></label>
                 <input type="number" id="r_received_qty" step="0.1" min="0" value="500" placeholder="0" />
               </div>
 
               <!-- 8. Issued Qty -->
               <div class="form-group" id="fg_issued_qty" style="display: none;">
-                <label for="r_issued_qty">Issued Qty (kg) <span class="req">*</span></label>
+                <label for="r_issued_qty"><span data-i18n="f3.issQtyLabel">Issued Qty (kg)</span> <span class="req">*</span></label>
                 <input type="number" id="r_issued_qty" step="0.1" min="0" value="0" placeholder="0" />
               </div>
 
               <!-- 9. Remarks -->
               <div class="form-group full-width">
-                <label for="r_remarks">Remarks</label>
-                <input type="text" id="r_remarks" value="Initial stock balance" placeholder="e.g. Initial stock balance" />
+                <label for="r_remarks" data-i18n="f3.remarksLabel">Remarks</label>
+                <input type="text" id="r_remarks" value="Initial stock balance" data-i18n-placeholder="f3.remarksPh" placeholder="e.g. Initial stock balance" />
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;" data-i18n="f3.submitBtn">
               💾 Save Transaction Entry
             </button>
           </form>
@@ -735,21 +740,21 @@
           <!-- Current Dealer's Stock Register History -->
           <div style="margin-top: 32px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-              <h3 style="font-size: 1rem; color:#0c4a6e;">Stock Register (Closing Stock = Opening Stock + Received - Issued)</h3>
+              <h3 style="font-size: 1rem; color:#0c4a6e;" data-i18n="f3.historyTitle">Stock Register (Closing Stock = Opening Stock + Received - Issued)</h3>
             </div>
             <div class="responsive-table">
               <table>
                 <thead>
                   <tr>
-                    <th>Transaction Date</th>
-                    <th>Fertilizer Name</th>
-                    <th>Type</th>
-                    <th>Reference No.</th>
-                    <th>Farmer</th>
-                    <th style="text-align: right; color:#047857;">Received Qty (kg)</th>
-                    <th style="text-align: right; color:#dc2626;">Issued Qty (kg)</th>
-                    <th style="text-align: right; color:#0369a1; font-weight:700;">Closing Stock (kg)</th>
-                    <th>Remarks</th>
+                    <th data-i18n="f3.colDate">Transaction Date</th>
+                    <th data-i18n="f3.colFert">Fertilizer Name</th>
+                    <th data-i18n="f3.colType">Type</th>
+                    <th data-i18n="f3.colRef">Reference No.</th>
+                    <th data-i18n="f3.colFarmer">Farmer</th>
+                    <th style="text-align: right; color:#047857;" data-i18n="f3.colRec">Received Qty (kg)</th>
+                    <th style="text-align: right; color:#dc2626;" data-i18n="f3.colIss">Issued Qty (kg)</th>
+                    <th style="text-align: right; color:#0369a1; font-weight:700;" data-i18n="f3.colClosing">Closing Stock (kg)</th>
+                    <th data-i18n="f3.colRemarks">Remarks</th>
                   </tr>
                 </thead>
                 <tbody id="dealerRegisterTableBody">
@@ -772,8 +777,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">🏢 Add dealer</h2>
-              <p class="card-desc">Admin and contributors register dealers and set their login credentials.</p>
+              <h2 class="card-title" data-i18n="f4.title">🏢 Add dealer</h2>
+              <p class="card-desc" data-i18n="f4.desc">Admin and contributors register dealers and set their login credentials.</p>
             </div>
           </div>
 
@@ -781,39 +786,39 @@
             <div class="form-grid">
               <!-- 1. Dealer Name -->
               <div class="form-group">
-                <label for="d_name">1. Dealer Name <span class="req">*</span></label>
-                <input type="text" id="d_name" placeholder="Full name of dealer / enterprise" required />
+                <label for="d_name"><span data-i18n="f4.nameLabel">1. Dealer Name</span> <span class="req">*</span></label>
+                <input type="text" id="d_name" data-i18n-placeholder="f4.namePh" placeholder="Full name of dealer / enterprise" required />
               </div>
 
               <!-- 2. Registration Number -->
               <div class="form-group">
-                <label for="d_reg_no">2. Registration Number <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                <input type="text" id="d_reg_no" placeholder="e.g. DLR-2024-001" required />
+                <label for="d_reg_no"><span data-i18n="f4.regLabel">2. Registration Number</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                <input type="text" id="d_reg_no" data-i18n-placeholder="f4.regPh" placeholder="e.g. DLR-2024-001" required />
               </div>
 
               <!-- Dealer Login Password -->
               <div class="form-group">
-                <label for="d_password">Dealer Password <span class="req">*</span></label>
-                <input type="text" id="d_password" placeholder="Set password for dealer login" required />
+                <label for="d_password"><span data-i18n="f4.passLabel">Dealer Password</span> <span class="req">*</span></label>
+                <input type="text" id="d_password" data-i18n-placeholder="f4.passPh" placeholder="Set password for dealer login" required />
               </div>
 
               <!-- 3. Address -->
               <div class="form-group">
-                <label for="d_market">• Market Name <span class="req">*</span></label>
-                <input type="text" id="d_market" placeholder="Market / Bazar name" required />
+                <label for="d_market"><span data-i18n="f4.marketLabel">• Market Name</span> <span class="req">*</span></label>
+                <input type="text" id="d_market" data-i18n-placeholder="f4.marketPh" placeholder="Market / Bazar name" required />
               </div>
 
               <div class="form-group">
-                <label for="d_upazila">• Upazila <span class="req">*</span></label>
+                <label for="d_upazila"><span data-i18n="f4.upazilaLabel">• Upazila</span> <span class="req">*</span></label>
                 <select id="d_upazila" required>
                   <option value="Ukhiya" selected>Ukhiya</option>
                 </select>
               </div>
 
               <div class="form-group">
-                <label for="d_union">• Union <span class="req">*</span></label>
+                <label for="d_union"><span data-i18n="f4.unionLabel">• Union</span> <span class="req">*</span></label>
                 <select id="d_union" required>
-                  <option value="">Select Union</option>
+                  <option value="" data-i18n="f1.selectUnion">Select Union</option>
                   <option value="Raja Palong">Raja Palong</option>
                   <option value="Jalia Palong">Jalia Palong</option>
                   <option value="Palong Khali">Palong Khali</option>
@@ -823,24 +828,24 @@
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;" data-i18n="f4.submitBtn">
               💾 Register New Dealer
             </button>
           </form>
 
           <!-- List of Registered Dealers Table -->
           <div style="margin-top: 32px;">
-            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#0c4a6e;">All Registered Dealers</h3>
+            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#0c4a6e;" data-i18n="f4.listTitle">All Registered Dealers</h3>
             <div class="responsive-table">
               <table>
                 <thead>
                   <tr>
-                    <th>Registration No.</th>
-                    <th>Dealer Name</th>
-                    <th>Login Password</th>
-                    <th>Market / Address</th>
-                    <th>Union & Upazila</th>
-                    <th>Registered On</th>
+                    <th data-i18n="f4.colReg">Registration No.</th>
+                    <th data-i18n="f4.colName">Dealer Name</th>
+                    <th data-i18n="f4.colPass">Login Password</th>
+                    <th data-i18n="f4.colMarket">Market / Address</th>
+                    <th data-i18n="f4.colGeo">Union & Upazila</th>
+                    <th data-i18n="f4.colDate">Registered On</th>
                   </tr>
                 </thead>
                 <tbody id="allDealersTableBody">
@@ -863,8 +868,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">👥 Add contributor</h2>
-              <p class="card-desc">Only Admins can register contributors. Contributors get access to Add farmer, Add dealer, Add sales, and Stock register forms.</p>
+              <h2 class="card-title" data-i18n="fc.title">👥 Add contributor</h2>
+              <p class="card-desc" data-i18n="fc.desc">Only Admins can register contributors. Contributors get access to Add farmer, Add dealer, Add sales, and Stock register forms.</p>
             </div>
           </div>
 
@@ -872,53 +877,53 @@
             <div class="form-grid">
               <!-- Full Name -->
               <div class="form-group">
-                <label for="c_name">Contributor Full Name <span class="req">*</span></label>
-                <input type="text" id="c_name" placeholder="Full name of contributor" required />
+                <label for="c_name"><span data-i18n="fc.nameLabel">Contributor Full Name</span> <span class="req">*</span></label>
+                <input type="text" id="c_name" data-i18n-placeholder="fc.namePh" placeholder="Full name of contributor" required />
               </div>
 
               <!-- Username (Unique) -->
               <div class="form-group">
-                <label for="c_username">Username <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
-                <input type="text" id="c_username" placeholder="e.g. contributor_01" required />
+                <label for="c_username"><span data-i18n="fc.userLabel">Username</span> <span class="req">*</span> <small style="color:#0284c7;" data-i18n="f1.uniqueTag">(Unique)</small></label>
+                <input type="text" id="c_username" data-i18n-placeholder="fc.userPh" placeholder="e.g. contributor_01" required />
               </div>
 
               <!-- Password -->
               <div class="form-group">
-                <label for="c_password">Password <span class="req">*</span></label>
-                <input type="text" id="c_password" placeholder="Set login password" required />
+                <label for="c_password"><span data-i18n="fc.passLabel">Password</span> <span class="req">*</span></label>
+                <input type="text" id="c_password" data-i18n-placeholder="fc.passPh" placeholder="Set login password" required />
               </div>
 
               <!-- Mobile -->
               <div class="form-group">
-                <label for="c_mobile">Mobile Number</label>
-                <input type="tel" id="c_mobile" placeholder="e.g. 01712345678" />
+                <label for="c_mobile" data-i18n="fc.mobileLabel">Mobile Number</label>
+                <input type="tel" id="c_mobile" data-i18n-placeholder="fc.mobilePh" placeholder="e.g. 01712345678" />
               </div>
 
               <!-- Designation / Organization -->
               <div class="form-group">
-                <label for="c_designation">Designation / Organization</label>
-                <input type="text" id="c_designation" placeholder="e.g. Field Officer, Shushilan" />
+                <label for="c_designation" data-i18n="fc.desigLabel">Designation / Organization</label>
+                <input type="text" id="c_designation" data-i18n-placeholder="fc.desigPh" placeholder="e.g. Field Officer, Shushilan" />
               </div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;" data-i18n="fc.submitBtn">
               💾 Register Contributor
             </button>
           </form>
 
           <!-- List of Registered Contributors Table -->
           <div style="margin-top: 32px;">
-            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#0c4a6e;">All Registered Contributors</h3>
+            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#0c4a6e;" data-i18n="fc.listTitle">All Registered Contributors</h3>
             <div class="responsive-table">
               <table>
                 <thead>
                   <tr>
-                    <th>Full Name</th>
-                    <th>Username</th>
-                    <th>Password</th>
-                    <th>Mobile</th>
-                    <th>Designation</th>
-                    <th>Registered On</th>
+                    <th data-i18n="fc.colName">Full Name</th>
+                    <th data-i18n="fc.colUser">Username</th>
+                    <th data-i18n="fc.colPass">Password</th>
+                    <th data-i18n="fc.colMobile">Mobile</th>
+                    <th data-i18n="fc.colDesig">Designation</th>
+                    <th data-i18n="fc.colDate">Registered On</th>
                   </tr>
                 </thead>
                 <tbody id="allContributorsTableBody">
@@ -938,8 +943,8 @@
     <!-- Persistent Global Footnote -->
     <footer class="app-footer">
       <div class="footer-content">
-        <div>Developed by <strong>Kbd. Md. Nurul Alam Siddique</strong>, Value Chain Development Specialist, Shushilan, <a href="tel:01714315448" class="footer-phone">01714315448</a></div>
-        <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">© Copyright 2026. All rights reserved.</div>
+        <div><span data-i18n-html="footer.developedBy">Developed by <strong>Kbd. Md. Nurul Alam Siddique</strong>, Value Chain Development Specialist, Shushilan,</span> <a href="tel:01714315448" class="footer-phone">01714315448</a></div>
+        <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;" data-i18n="footer.copyright">© Copyright 2026. All rights reserved.</div>
       </div>
     </footer>
 
@@ -949,9 +954,9 @@
         <div class="modal-header">
           <div>
             <h3 id="syncModalTitle" style="font-size: 1.15rem; font-weight: 700; color: #0c4a6e; display: flex; align-items: center; gap: 8px;">
-              <span>🔄</span> Sync &amp; Offline Storage Manager
+              <span>🔄</span> <span data-i18n="sync.modalTitle">Sync &amp; Offline Storage Manager</span>
             </h3>
-            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;" data-i18n="sync.modalSub">
               IndexedDB local database, Supabase auto-sync queue &amp; PWA status
             </p>
           </div>
@@ -963,16 +968,16 @@
           <div class="sync-section-card">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
               <div>
-                <div style="font-size: 0.82rem; color: var(--text-muted);">Connection &amp; Sync State</div>
+                <div style="font-size: 0.82rem; color: var(--text-muted);" data-i18n="sync.connStateLabel">Connection &amp; Sync State</div>
                 <div id="modalConnectionText" style="font-weight: 700; font-size: 1rem; margin-top: 2px;">🟢 Online &amp; Ready</div>
                 <div id="modalLastSyncedText" style="font-size: 0.78rem; color: #0369a1; margin-top: 3px;">Last synced: Never</div>
               </div>
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <label class="toggle-label" title="Automatically upload offline entries when connection returns">
                   <input type="checkbox" id="toggleAutoSync" checked />
-                  <span>Supabase Auto-Sync</span>
+                  <span data-i18n="sync.autoSyncToggle">Supabase Auto-Sync</span>
                 </label>
-                <button type="button" id="btnSyncNow" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.84rem;">
+                <button type="button" id="btnSyncNow" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.84rem;" data-i18n="sync.syncNow">
                   🔄 Sync Now
                 </button>
               </div>
@@ -982,16 +987,16 @@
           <!-- PWA Installation Status -->
           <div class="sync-section-card" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
             <div>
-              <div style="font-weight: 700; font-size: 0.9rem; color: #047857;">📲 PWA Installation &amp; App Cache</div>
+              <div style="font-weight: 700; font-size: 0.9rem; color: #047857;" data-i18n="sync.pwaHeading">📲 PWA Installation &amp; App Cache</div>
               <div id="modalPwaStatusText" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px;">
                 Checking offline service worker status...
               </div>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" id="btnModalInstallPwa" class="btn btn-primary hidden" style="padding: 8px 14px; font-size: 0.83rem;">
+              <button type="button" id="btnModalInstallPwa" class="btn btn-primary hidden" style="padding: 8px 14px; font-size: 0.83rem;" data-i18n="nav.installApp">
                 📲 Install App
               </button>
-              <button type="button" id="btnRefreshOfflineCache" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.83rem;">
+              <button type="button" id="btnRefreshOfflineCache" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.83rem;" data-i18n="sync.refreshCache">
                 📥 Refresh Offline Cache
               </button>
             </div>
@@ -1000,15 +1005,15 @@
           <!-- IndexedDB Storage Stats -->
           <div class="sync-section-card">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-              <div style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">🗄️ IndexedDB Local Storage</div>
+              <div style="font-weight: 700; font-size: 0.9rem; color: #0369a1;" data-i18n="sync.idbHeading">🗄️ IndexedDB Local Storage</div>
               <div id="idbQuotaText" style="font-size: 0.78rem; color: var(--text-muted);">Calculating storage...</div>
             </div>
             <div id="idbStatsGrid" class="storage-grid"></div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
-              <button type="button" id="btnExportOfflineQueue" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">
+              <button type="button" id="btnExportOfflineQueue" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" data-i18n="sync.exportQueue">
                 💾 Export Queue Backup (JSON)
               </button>
-              <button type="button" id="btnClearReadCache" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c;">
+              <button type="button" id="btnClearReadCache" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c;" data-i18n="sync.clearCache">
                 🧹 Clear Read Cache (Safe)
               </button>
             </div>
@@ -1017,13 +1022,13 @@
           <!-- Offline Outbox / Sync Queue -->
           <div class="sync-section-card">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-              <div style="font-weight: 700; font-size: 0.9rem; color: #b45309;">📤 Offline Sync Queue (<span id="modalQueueCount">0</span>)</div>
-              <button type="button" id="btnRetryAllFailed" class="btn btn-primary hidden" style="padding: 5px 12px; font-size: 0.78rem; background: #d97706;">
+              <div style="font-weight: 700; font-size: 0.9rem; color: #b45309;"><span data-i18n="sync.queueHeading">📤 Offline Sync Queue</span> (<span id="modalQueueCount">0</span>)</div>
+              <button type="button" id="btnRetryAllFailed" class="btn btn-primary hidden" style="padding: 5px 12px; font-size: 0.78rem; background: #d97706;" data-i18n="sync.retryAllFailed">
                 ↻ Retry All Failed
               </button>
             </div>
             <div id="syncQueueList" class="sync-queue-list">
-              <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;">
+              <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;" data-i18n="sync.allSyncedMsg">
                 ✅ All records are synced with Supabase.
               </div>
             </div>
@@ -1038,9 +1043,9 @@
         <div class="modal-header modal-header-warning">
           <div>
             <h3 id="dupModalTitle" style="font-size: 1.08rem; font-weight: 700; color: #92400e; display: flex; align-items: center; gap: 8px;">
-              <span>⚠️</span> Same-Day Fertilizer Purchase Alert
+              <span>⚠️</span> <span data-i18n="dup.title">Same-Day Fertilizer Purchase Alert</span>
             </h3>
-            <p style="font-size: 0.8rem; color: #b45309; margin-top: 2px;">
+            <p style="font-size: 0.8rem; color: #b45309; margin-top: 2px;" data-i18n="dup.sub">
               Duplicate purchase check for selected farmer &amp; date
             </p>
           </div>
@@ -1050,16 +1055,16 @@
         <div class="modal-body">
           <div id="dupPurchaseSummary" style="font-size: 0.9rem; color: #1e293b; line-height: 1.5;"></div>
           <div id="dupPurchaseList" style="display: flex; flex-direction: column; gap: 8px;"></div>
-          <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; color: #92400e; font-weight: 500;">
+          <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; color: #92400e; font-weight: 500;" data-i18n-html="dup.prompt">
             This farmer has already purchased fertilizer on this date. Do you want to <strong>proceed</strong> with issuing another transaction, or <strong>cancel</strong>?
           </div>
         </div>
 
         <div class="modal-footer">
-          <button type="button" id="btnDupPurchaseCancel" class="btn btn-secondary" style="background: #fef2f2; border-color: #fca5a5; color: #b91c1c;">
+          <button type="button" id="btnDupPurchaseCancel" class="btn btn-secondary" style="background: #fef2f2; border-color: #fca5a5; color: #b91c1c;" data-i18n="dup.cancel">
             ✕ Cancel
           </button>
-          <button type="button" id="btnDupPurchaseProceed" class="btn btn-primary">
+          <button type="button" id="btnDupPurchaseProceed" class="btn btn-primary" data-i18n="dup.proceed">
             ✓ Proceed Anyway
           </button>
         </div>

@@ -11,6 +11,7 @@ import {
   getStorageStats
 } from './db.js';
 import { createSyncEngine, generateUUID, isNetworkError } from './sync.js';
+import { t, getLang, setLang, applyTranslations } from './i18n.js';
 
 // Global State
 let currentUser = Session.get(); // { role: 'dealer'|'admin'|'superadmin'|'contributor', dealer: {...}, contributor: {...} }
@@ -344,23 +345,23 @@ async function refreshIDBStatsUI() {
   idbStatsGrid.innerHTML = `
     <div class="storage-stat-box">
       <div class="storage-stat-num">${stats.counts.farmers}</div>
-      <div class="storage-stat-lbl">Farmers</div>
+      <div class="storage-stat-lbl">${t('sync.statFarmers')}</div>
     </div>
     <div class="storage-stat-box">
       <div class="storage-stat-num">${stats.counts.transactions}</div>
-      <div class="storage-stat-lbl">Transactions</div>
+      <div class="storage-stat-lbl">${t('sync.statTransactions')}</div>
     </div>
     <div class="storage-stat-box">
       <div class="storage-stat-num">${stats.counts.dealers}</div>
-      <div class="storage-stat-lbl">Dealers</div>
+      <div class="storage-stat-lbl">${t('sync.statDealers')}</div>
     </div>
     <div class="storage-stat-box">
       <div class="storage-stat-num">${stats.counts.rawFarmers}</div>
-      <div class="storage-stat-lbl">Raw Ref List</div>
+      <div class="storage-stat-lbl">${t('sync.statRawList')}</div>
     </div>
     <div class="storage-stat-box">
       <div class="storage-stat-num" style="color:${stats.counts.pendingQueue + stats.counts.errorQueue > 0 ? '#d97706' : '#059669'};">${stats.counts.pendingQueue + stats.counts.errorQueue}</div>
-      <div class="storage-stat-lbl">Outbox Queue</div>
+      <div class="storage-stat-lbl">${t('sync.statOutbox')}</div>
     </div>
   `;
 }
@@ -372,19 +373,19 @@ function renderSyncUI(syncState) {
     btnSyncStatus.classList.remove('sync-online', 'sync-offline', 'sync-syncing', 'sync-error');
     if (syncState.syncing) {
       btnSyncStatus.classList.add('sync-syncing');
-      syncStatusLabel.textContent = 'Syncing...';
+      syncStatusLabel.textContent = t('sync.syncing');
     } else if (syncState.errorCount > 0) {
       btnSyncStatus.classList.add('sync-error');
-      syncStatusLabel.textContent = syncState.online ? 'Sync Error' : 'Offline • Error';
+      syncStatusLabel.textContent = syncState.online ? t('sync.error') : t('sync.offlineError');
     } else if (!syncState.online) {
       btnSyncStatus.classList.add('sync-offline');
-      syncStatusLabel.textContent = syncState.pendingCount > 0 ? 'Offline • Queued' : 'Offline Mode';
+      syncStatusLabel.textContent = syncState.pendingCount > 0 ? t('sync.offlineQueued') : t('sync.offlineMode');
     } else if (syncState.pendingCount > 0) {
       btnSyncStatus.classList.add('sync-offline');
-      syncStatusLabel.textContent = 'Pending Sync';
+      syncStatusLabel.textContent = t('sync.pendingSync');
     } else {
       btnSyncStatus.classList.add('sync-online');
-      syncStatusLabel.textContent = 'Online • Synced';
+      syncStatusLabel.textContent = t('sync.onlineSynced');
     }
 
     syncPendingBadge.textContent = String(totalQueued);
@@ -393,25 +394,26 @@ function renderSyncUI(syncState) {
 
   if (modalConnectionText) {
     if (syncState.syncing) {
-      modalConnectionText.textContent = '🔄 Syncing offline queue to Supabase...';
+      modalConnectionText.textContent = t('sync.connSyncing');
       modalConnectionText.style.color = '#0369a1';
     } else if (!syncState.online) {
-      modalConnectionText.textContent = '🟡 Offline Mode (Saving locally to IndexedDB)';
+      modalConnectionText.textContent = t('sync.connOffline');
       modalConnectionText.style.color = '#b45309';
     } else if (syncState.errorCount > 0) {
-      modalConnectionText.textContent = `🔴 Online (${syncState.errorCount} sync error${syncState.errorCount > 1 ? 's' : ''} need review)`;
+      modalConnectionText.textContent = t('sync.connError', { count: syncState.errorCount });
       modalConnectionText.style.color = '#dc2626';
     } else if (syncState.pendingCount > 0) {
-      modalConnectionText.textContent = `🟡 Online (${syncState.pendingCount} pending upload)`;
+      modalConnectionText.textContent = t('sync.connPending', { count: syncState.pendingCount });
       modalConnectionText.style.color = '#b45309';
     } else {
-      modalConnectionText.textContent = '🟢 Online & Synced with Supabase';
+      modalConnectionText.textContent = t('sync.connOnline');
       modalConnectionText.style.color = '#047857';
     }
   }
 
   if (modalLastSyncedText) {
-    modalLastSyncedText.textContent = `Last synced: ${formatSyncTimestamp(syncState.lastSyncedAt)}`;
+    const timeText = syncState.lastSyncedAt ? formatSyncTimestamp(syncState.lastSyncedAt) : t('sync.never');
+    modalLastSyncedText.textContent = t('sync.lastSynced', { time: timeText });
   }
 
   if (toggleAutoSync) {
@@ -430,7 +432,7 @@ function renderSyncUI(syncState) {
     if (syncState.queue.length === 0) {
       syncQueueList.innerHTML = `
         <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem; padding: 14px;">
-          ✅ All records are synced with Supabase.
+          ${t('sync.allSyncedMsg')}
         </div>
       `;
     } else {
@@ -458,8 +460,8 @@ function renderSyncUI(syncState) {
                 ${item.last_error ? `<div style="font-size:0.78rem; color:#dc2626; margin-top:4px;">⚠️ ${item.last_error}</div>` : ''}
               </div>
               <div style="display:flex; gap:6px;">
-                <button type="button" class="btn btn-primary btn-queue-retry" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem;">↻ Retry</button>
-                <button type="button" class="btn btn-danger btn-queue-discard" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem;">Discard</button>
+                <button type="button" class="btn btn-primary btn-queue-retry" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem;">${t('sync.retry')}</button>
+                <button type="button" class="btn btn-danger btn-queue-discard" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem;">${t('sync.discard')}</button>
               </div>
             </div>
           `;
@@ -704,18 +706,19 @@ function updateAuthUI() {
       if (dealerDashboardName) dealerDashboardName.textContent = currentUser.dealer?.dealer_name || 'Dealer Store';
       if (dealerDashboardReg) dealerDashboardReg.textContent = `(Reg: ${currentUser.dealer?.registration_number || ''}) • ${currentUser.dealer?.union_name || ''}, ${currentUser.dealer?.upazila || ''}`;
 
-      if (metricFarmerLabel) metricFarmerLabel.textContent = "Dealer's Farmers Served";
-      if (metricSoldLabel) metricSoldLabel.textContent = "Dealer's Fertilizer Sold";
-      if (metricStockLabel) metricStockLabel.textContent = "Dealer's Store Closing Stock";
+      if (metricFarmerLabel) metricFarmerLabel.textContent = t('kpi.farmersDealer');
+      if (metricSoldLabel) metricSoldLabel.textContent = t('kpi.soldDealer');
+      if (metricStockLabel) metricStockLabel.textContent = t('kpi.stockDealer');
 
-      if (metricFarmerDesc) metricFarmerDesc.textContent = 'Unique farmers served by your dealership';
-      if (metricSoldDesc) metricSoldDesc.textContent = 'Fertilizer sold by your dealership';
-      if (metricStockDesc) metricStockDesc.textContent = `Available stock in ${currentUser.dealer?.dealer_name || 'your dealership'}`;
+      const dName = currentUser.dealer?.dealer_name || 'Dealership';
+      if (metricFarmerDesc) metricFarmerDesc.textContent = t('kpi.farmersDescDealer', { name: dName });
+      if (metricSoldDesc) metricSoldDesc.textContent = t('kpi.soldDescDealer', { name: dName });
+      if (metricStockDesc) metricStockDesc.textContent = t('kpi.stockDescDealer', { name: dName });
 
-      if (fertilizerTableTitle) fertilizerTableTitle.textContent = `🧪 ${currentUser.dealer?.dealer_name || 'Dealership'} Stock Breakdown: Urea • TSP • MoP • DAP`;
-      if (summaryReportTitle) summaryReportTitle.textContent = `📈 ${currentUser.dealer?.dealer_name || 'Dealership'} Stock & Sales Summary Report`;
-      if (recentSalesTitle) recentSalesTitle.textContent = `📋 Recent Sales Records (${currentUser.dealer?.dealer_name || 'Your Dealership'})`;
-      if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = `👨‍🌾 Farmers Registered by ${currentUser.dealer?.dealer_name || 'Your Dealership'}`;
+      if (fertilizerTableTitle) fertilizerTableTitle.textContent = t('dash.fertTitleDealer', { name: dName });
+      if (summaryReportTitle) summaryReportTitle.textContent = t('dash.summaryTitleDealer', { name: dName });
+      if (recentSalesTitle) recentSalesTitle.textContent = t('dash.salesTitleDealer', { name: dName });
+      if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = t('dash.farmersTitleDealerView');
 
       // Hide dealer filter from logged-in dealer (only accessible for Admin and Contributor)
       if (fg_filterDealer) fg_filterDealer.style.display = 'none';
@@ -735,18 +738,18 @@ function updateAuthUI() {
       // Dealer filter visible for Contributor
       if (fg_filterDealer) fg_filterDealer.style.display = 'block';
 
-      if (metricFarmerLabel) metricFarmerLabel.textContent = "Farmers Received Fertilizer";
-      if (metricSoldLabel) metricSoldLabel.textContent = "Total Fertilizer Sold";
-      if (metricStockLabel) metricStockLabel.textContent = "Total Stock Status (All Dealers)";
+      if (metricFarmerLabel) metricFarmerLabel.textContent = t('kpi.farmersAll');
+      if (metricSoldLabel) metricSoldLabel.textContent = t('kpi.soldAll');
+      if (metricStockLabel) metricStockLabel.textContent = t('kpi.stockAll');
 
-      if (metricFarmerDesc) metricFarmerDesc.textContent = 'Total unique farmers with fertilizer purchases';
-      if (metricSoldDesc) metricSoldDesc.textContent = 'Total fertilizer distributed (in kg)';
-      if (metricStockDesc) metricStockDesc.textContent = 'Available fertilizer across dealers';
+      if (metricFarmerDesc) metricFarmerDesc.textContent = t('kpi.farmersDescAll');
+      if (metricSoldDesc) metricSoldDesc.textContent = t('kpi.soldDescAll');
+      if (metricStockDesc) metricStockDesc.textContent = t('kpi.stockDescAll');
 
-      if (fertilizerTableTitle) fertilizerTableTitle.textContent = '🧪 Total Fertilizer Breakdown Across All Dealers: Urea • TSP • MoP • DAP';
-      if (summaryReportTitle) summaryReportTitle.textContent = '📈 All Dealers Fertilizer Distribution & Stock Summary Report';
-      if (recentSalesTitle) recentSalesTitle.textContent = '📋 Recent Sales Records (All Dealers)';
-      if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = '👨‍🌾 Registered Farmers Directory';
+      if (fertilizerTableTitle) fertilizerTableTitle.textContent = t('dash.fertTitleAll');
+      if (summaryReportTitle) summaryReportTitle.textContent = t('dash.summaryTitleAll');
+      if (recentSalesTitle) recentSalesTitle.textContent = t('dash.salesTitleAll');
+      if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = t('dash.farmersTitleAll');
 
       if (filterUpazila) filterUpazila.disabled = false;
       if (filterUnion) filterUnion.disabled = false;
@@ -763,18 +766,18 @@ function updateAuthUI() {
       // Dealer filter visible for Admin
       if (fg_filterDealer) fg_filterDealer.style.display = 'block';
 
-      if (metricFarmerLabel) metricFarmerLabel.textContent = "Farmers Received Fertilizer";
-      if (metricSoldLabel) metricSoldLabel.textContent = "Total Fertilizer Sold";
-      if (metricStockLabel) metricStockLabel.textContent = "Total Stock Status (All Dealers)";
+      if (metricFarmerLabel) metricFarmerLabel.textContent = t('kpi.farmersAll');
+      if (metricSoldLabel) metricSoldLabel.textContent = t('kpi.soldAll');
+      if (metricStockLabel) metricStockLabel.textContent = t('kpi.stockAll');
 
-      if (metricFarmerDesc) metricFarmerDesc.textContent = 'Total unique farmers with fertilizer purchases';
-      if (metricSoldDesc) metricSoldDesc.textContent = 'Total fertilizer distributed (in kg)';
-      if (metricStockDesc) metricStockDesc.textContent = 'Available fertilizer across dealers';
+      if (metricFarmerDesc) metricFarmerDesc.textContent = t('kpi.farmersDescAll');
+      if (metricSoldDesc) metricSoldDesc.textContent = t('kpi.soldDescAll');
+      if (metricStockDesc) metricStockDesc.textContent = t('kpi.stockDescAll');
 
-      if (fertilizerTableTitle) fertilizerTableTitle.textContent = '🧪 Total Fertilizer Breakdown Across All Dealers: Urea • TSP • MoP • DAP';
-      if (summaryReportTitle) summaryReportTitle.textContent = '📈 All Dealers Fertilizer Distribution & Stock Summary Report';
-      if (recentSalesTitle) recentSalesTitle.textContent = '📋 Recent Sales Records (All Dealers)';
-      if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = '👨‍🌾 Registered Farmers Directory';
+      if (fertilizerTableTitle) fertilizerTableTitle.textContent = t('dash.fertTitleAll');
+      if (summaryReportTitle) summaryReportTitle.textContent = t('dash.summaryTitleAll');
+      if (recentSalesTitle) recentSalesTitle.textContent = t('dash.salesTitleAll');
+      if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = t('dash.farmersTitleAll');
 
       if (filterUpazila) filterUpazila.disabled = false;
       if (filterUnion) filterUnion.disabled = false;
@@ -792,18 +795,18 @@ function updateAuthUI() {
     // Dealer filter visible for public / guest view
     if (fg_filterDealer) fg_filterDealer.style.display = 'block';
 
-    if (metricFarmerLabel) metricFarmerLabel.textContent = "Farmers Received Fertilizer";
-    if (metricSoldLabel) metricSoldLabel.textContent = "Total Fertilizer Sold";
-    if (metricStockLabel) metricStockLabel.textContent = "Total Stock Status (All Dealers)";
+    if (metricFarmerLabel) metricFarmerLabel.textContent = t('kpi.farmersAll');
+    if (metricSoldLabel) metricSoldLabel.textContent = t('kpi.soldAll');
+    if (metricStockLabel) metricStockLabel.textContent = t('kpi.stockAll');
 
-    if (metricFarmerDesc) metricFarmerDesc.textContent = 'Total unique farmers with fertilizer purchases';
-    if (metricSoldDesc) metricSoldDesc.textContent = 'Total fertilizer distributed (in kg)';
-    if (metricStockDesc) metricStockDesc.textContent = 'Available fertilizer across dealers';
+    if (metricFarmerDesc) metricFarmerDesc.textContent = t('kpi.farmersDescAll');
+    if (metricSoldDesc) metricSoldDesc.textContent = t('kpi.soldDescAll');
+    if (metricStockDesc) metricStockDesc.textContent = t('kpi.stockDescAll');
 
-    if (fertilizerTableTitle) fertilizerTableTitle.textContent = '🧪 Total Fertilizer Breakdown Across All Dealers: Urea • TSP • MoP • DAP';
-    if (summaryReportTitle) summaryReportTitle.textContent = '📈 All Dealers Fertilizer Distribution & Stock Summary Report';
-    if (recentSalesTitle) recentSalesTitle.textContent = '📋 Recent Sales Records (All Dealers)';
-    if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = '👨‍🌾 Registered Farmers Directory';
+    if (fertilizerTableTitle) fertilizerTableTitle.textContent = t('dash.fertTitleAll');
+    if (summaryReportTitle) summaryReportTitle.textContent = t('dash.summaryTitleAll');
+    if (recentSalesTitle) recentSalesTitle.textContent = t('dash.salesTitleAll');
+    if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = t('dash.farmersTitleAll');
 
     if (filterUpazila) filterUpazila.disabled = false;
     if (filterUnion) filterUnion.disabled = false;
@@ -1439,7 +1442,7 @@ async function populateFarmersDropdown() {
   r_farmer_id.innerHTML = '<option value="">-- Choose Registered Farmer (Search by NID/Name) --</option>';
 
   const renderOpts = (list) => {
-    r_farmer_id.innerHTML = '<option value="">-- Choose Registered Farmer (Search by NID/Name) --</option>';
+    r_farmer_id.innerHTML = `<option value="">${t('f3.farmerChooseOpt')}</option>`;
     list.forEach(f => {
       const pendingTag = f._sync_status === 'pending' ? ' [Offline]' : '';
       r_farmer_id.innerHTML += `<option value="${f.id}" ${f.id === currentVal ? 'selected' : ''}>${f.farmer_name} (NID: ${f.nid} • ${f.village || ''}, ${f.union_name || ''})${pendingTag}</option>`;
@@ -1576,10 +1579,10 @@ function showSameDayPurchaseModal(farmerId, dateStr, existingPurchases) {
 
     if (dupPurchaseSummary) {
       dupPurchaseSummary.innerHTML = `
-        <div><strong>Farmer:</strong> ${farmerName}</div>
+        <div><strong>${t('dup.farmerLabel')}</strong> ${farmerName}</div>
         ${farmerDetails ? `<div style="margin-top:3px; color:#475569; font-size:0.84rem;">${farmerDetails}</div>` : ''}
-        <div style="margin-top:3px;"><strong>Transaction Date:</strong> <code>${dateStr}</code></div>
-        <div style="margin-top:8px; font-weight:600; color:#0c4a6e;">Previous purchase(s) recorded on ${dateStr}:</div>
+        <div style="margin-top:3px;"><strong>${t('dup.dateLabel')}</strong> <code>${dateStr}</code></div>
+        <div style="margin-top:8px; font-weight:600; color:#0c4a6e;">${t('dup.prevHeading', { date: dateStr })}</div>
       `;
     }
 
@@ -1674,7 +1677,7 @@ async function checkSameDayPurchasePrompt() {
 
   confirmedSameDayKey = null;
   r_farmer_id.value = '';
-  showToast('Farmer selection cancelled due to same-day purchase.', false);
+  showToast(t('dup.cancelledToast'), false);
   return false;
 }
 
@@ -1751,7 +1754,7 @@ async function loadDealerRegisterTable() {
 function renderRegisterTable(items) {
   if (!dealerRegisterTableBody) return;
   if (!items || items.length === 0) {
-    dealerRegisterTableBody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--text-muted);">No stock register entries yet.</td></tr>`;
+    dealerRegisterTableBody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--text-muted);">${t('f3.empty')}</td></tr>`;
     return;
   }
 
@@ -2003,7 +2006,7 @@ function formatDateDMY(dateInput) {
 
 function renderDealersTable(dealers) {
   if (dealers.length === 0) {
-    allDealersTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--text-muted);">No dealers registered yet.</td></tr>`;
+    allDealersTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--text-muted);">${t('f4.empty')}</td></tr>`;
     return;
   }
 
@@ -2117,7 +2120,7 @@ async function loadContributorsTable() {
 function renderContributorsTable(contributors) {
   if (!allContributorsTableBody) return;
   if (!contributors || contributors.length === 0) {
-    allContributorsTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--text-muted);">No contributors registered yet.</td></tr>`;
+    allContributorsTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--text-muted);">${t('fc.empty')}</td></tr>`;
     return;
   }
 
@@ -2276,7 +2279,7 @@ function populateFilterOptions() {
     } else {
       if (fg_filterDealer) fg_filterDealer.style.display = 'block';
       const curSelected = filterDealer.value;
-      filterDealer.innerHTML = '<option value="">All Dealers (Overall System)</option>' + 
+      filterDealer.innerHTML = `<option value="">${t('dash.allDealers')}</option>` + 
         dealersCache.map(d => `<option value="${d.id}" ${d.id === curSelected ? 'selected' : ''}>${d.dealer_name} (Reg: ${d.registration_number}) - ${d.union_name}</option>`).join('');
     }
   }
@@ -2285,13 +2288,13 @@ function populateFilterOptions() {
   const selectedUnion = filterUnion ? (filterUnion.value || '') : '';
 
   if (filterUpazila) {
-    filterUpazila.innerHTML = '<option value="">All Upazilas (Ukhiya)</option>' + 
+    filterUpazila.innerHTML = `<option value="">${t('dash.allUpazilas')}</option>` + 
       UKHIYA_UPAZILAS.map(u => `<option value="${u}" ${u === selectedUpazila ? 'selected' : ''}>${u}</option>`).join('');
     filterUpazila.disabled = false;
   }
 
   if (filterUnion) {
-    filterUnion.innerHTML = '<option value="">All Unions (Ukhiya)</option>' + 
+    filterUnion.innerHTML = `<option value="">${t('dash.allUnions')}</option>` + 
       UKHIYA_UNIONS.map(u => `<option value="${u}" ${u === selectedUnion ? 'selected' : ''}>${u}</option>`).join('');
     filterUnion.disabled = false;
   }
@@ -2363,35 +2366,36 @@ function computeAndRenderDashboard() {
 
   // Dynamic titles and labels based on active dealer context
   if (isFilteredToSpecificDealer && selectedDealerObj) {
-    if (metricFarmerLabel) metricFarmerLabel.textContent = "Dealer's Farmers Served";
-    if (metricSoldLabel) metricSoldLabel.textContent = "Dealer's Fertilizer Sold";
-    if (metricStockLabel) metricStockLabel.textContent = "Dealer's Store Closing Stock";
+    const dName = selectedDealerObj.dealer_name;
+    if (metricFarmerLabel) metricFarmerLabel.textContent = t('kpi.farmersDealer');
+    if (metricSoldLabel) metricSoldLabel.textContent = t('kpi.soldDealer');
+    if (metricStockLabel) metricStockLabel.textContent = t('kpi.stockDealer');
 
-    if (metricFarmerDesc) metricFarmerDesc.textContent = `Unique farmers served by ${selectedDealerObj.dealer_name}`;
-    if (metricSoldDesc) metricSoldDesc.textContent = `Fertilizer sold by ${selectedDealerObj.dealer_name}`;
-    if (metricStockDesc) metricStockDesc.textContent = `Available stock in ${selectedDealerObj.dealer_name}`;
+    if (metricFarmerDesc) metricFarmerDesc.textContent = t('kpi.farmersDescDealer', { name: dName });
+    if (metricSoldDesc) metricSoldDesc.textContent = t('kpi.soldDescDealer', { name: dName });
+    if (metricStockDesc) metricStockDesc.textContent = t('kpi.stockDescDealer', { name: dName });
 
-    if (fertilizerTableTitle) fertilizerTableTitle.textContent = `🧪 ${selectedDealerObj.dealer_name} Stock Breakdown: Urea • TSP • MoP • DAP`;
-    if (summaryReportTitle) summaryReportTitle.textContent = `📈 ${selectedDealerObj.dealer_name} Stock & Sales Summary Report`;
-    if (recentSalesTitle) recentSalesTitle.textContent = `📋 Recent Sales Records (${selectedDealerObj.dealer_name})`;
+    if (fertilizerTableTitle) fertilizerTableTitle.textContent = t('dash.fertTitleDealer', { name: dName });
+    if (summaryReportTitle) summaryReportTitle.textContent = t('dash.summaryTitleDealer', { name: dName });
+    if (recentSalesTitle) recentSalesTitle.textContent = t('dash.salesTitleDealer', { name: dName });
     if (farmersDirectoryTitle) {
       farmersDirectoryTitle.textContent = isDealer 
-        ? "👨‍🌾 Registered Farmers Directory (All Registered Farmers)"
-        : `👨‍🌾 Farmers Registered by ${selectedDealerObj.dealer_name}`;
+        ? t('dash.farmersTitleDealerView')
+        : t('dash.farmersTitleByDealer', { name: dName });
     }
   } else if (!isDealer) {
-    if (metricFarmerLabel) metricFarmerLabel.textContent = "Farmers Received Fertilizer";
-    if (metricSoldLabel) metricSoldLabel.textContent = "Total Fertilizer Sold";
-    if (metricStockLabel) metricStockLabel.textContent = "Total Stock Status (All Dealers)";
+    if (metricFarmerLabel) metricFarmerLabel.textContent = t('kpi.farmersAll');
+    if (metricSoldLabel) metricSoldLabel.textContent = t('kpi.soldAll');
+    if (metricStockLabel) metricStockLabel.textContent = t('kpi.stockAll');
 
-    if (metricFarmerDesc) metricFarmerDesc.textContent = 'Total unique farmers with fertilizer purchases';
-    if (metricSoldDesc) metricSoldDesc.textContent = 'Total fertilizer distributed across dealers (in kg)';
-    if (metricStockDesc) metricStockDesc.textContent = 'Available fertilizer across all registered dealers';
+    if (metricFarmerDesc) metricFarmerDesc.textContent = t('kpi.farmersDescAll');
+    if (metricSoldDesc) metricSoldDesc.textContent = t('kpi.soldDescAll');
+    if (metricStockDesc) metricStockDesc.textContent = t('kpi.stockDescAll');
 
-    if (fertilizerTableTitle) fertilizerTableTitle.textContent = '🧪 Total Fertilizer Breakdown Across All Dealers: Urea • TSP • MoP • DAP';
-    if (summaryReportTitle) summaryReportTitle.textContent = '📈 All Dealers Fertilizer Distribution & Stock Summary Report';
-    if (recentSalesTitle) recentSalesTitle.textContent = '📋 Recent Sales Records (All Dealers)';
-    if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = '👨‍🌾 Registered Farmers Directory';
+    if (fertilizerTableTitle) fertilizerTableTitle.textContent = t('dash.fertTitleAll');
+    if (summaryReportTitle) summaryReportTitle.textContent = t('dash.summaryTitleAll');
+    if (recentSalesTitle) recentSalesTitle.textContent = t('dash.salesTitleAll');
+    if (farmersDirectoryTitle) farmersDirectoryTitle.textContent = t('dash.farmersTitleAll');
   }
 
   // KPI 1: Number of Farmer received fertilizer from this dealer
@@ -2504,11 +2508,12 @@ function computeAndRenderDashboard() {
   }));
 
   if (salesBadgeCount) {
-    salesBadgeCount.textContent = `${searchFilteredSales.length} Record${searchFilteredSales.length === 1 ? '' : 's'}`;
+    const unit = searchFilteredSales.length === 1 ? t('sales.recordSingular') : t('sales.recordPlural');
+    salesBadgeCount.textContent = `${searchFilteredSales.length} ${unit}`;
   }
 
   if (searchFilteredSales.length === 0) {
-    recentSalesTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No sales records found matching the filter or search.</td></tr>`;
+    recentSalesTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">${t('sales.empty')}</td></tr>`;
   } else {
     recentSalesTableBody.innerHTML = searchFilteredSales.slice(0, 50).map(item => {
       const syncTag =
@@ -2546,7 +2551,8 @@ function computeAndRenderDashboard() {
   currentFilteredFarmersData = searchFilteredFarmers;
 
   if (farmerBadgeCount) {
-    farmerBadgeCount.textContent = `${searchFilteredFarmers.length} Farmer${searchFilteredFarmers.length === 1 ? '' : 's'}`;
+    const unit = searchFilteredFarmers.length === 1 ? t('farmers.singular') : t('farmers.plural');
+    farmerBadgeCount.textContent = `${searchFilteredFarmers.length} ${unit}`;
   }
 
   if (!registeredFarmersTableBody) return;
@@ -2555,7 +2561,7 @@ function computeAndRenderDashboard() {
     registeredFarmersTableBody.innerHTML = `
       <tr>
         <td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">
-          No registered farmers found matching the active filter or search.
+          ${t('farmers.empty')}
         </td>
       </tr>
     `;
@@ -2774,7 +2780,7 @@ function renderSummaryReport(filteredSales, matchingFarmers) {
     summaryTableBody.innerHTML = `
       <tr>
         <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 24px;">
-          No sales or distribution summary found for this filter.
+          ${t('summary.empty')}
         </td>
       </tr>
     `;
@@ -3173,8 +3179,30 @@ btnRefreshDashboard.addEventListener('click', async () => {
   showToast(navigator.onLine ? 'Dashboard synced & refreshed!' : 'Loaded from local offline storage.');
 });
 
-// Initial boot (PWA + IndexedDB + Auto-Sync + UI)
+// Language Toggle (EN / BN)
+const langToggle = document.getElementById('langToggle');
+if (langToggle) {
+  langToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('.lang-btn[data-lang]');
+    if (!btn) return;
+    const chosen = btn.dataset.lang;
+    setLang(chosen);
+    updateAuthUI();
+    renderSyncUI(syncEngine.getState());
+    populateFilterOptions();
+    computeAndRenderDashboard();
+    populateFarmersDropdown();
+    renderRegisterTable(getDealerScopedTransactions());
+    renderDealersTable(dealersCache);
+    renderContributorsTable(contributorsCache);
+    updatePwaInstallUI();
+    showToast(chosen === 'bn' ? 'ভাষা বাংলায় পরিবর্তন করা হয়েছে' : 'Language switched to English');
+  });
+}
+
+// Initial boot (PWA + IndexedDB + Auto-Sync + i18n + UI)
 async function bootApp() {
+  applyTranslations(getLang());
   await initDB();
   await syncEngine.init();
   await hydrateCachesFromIDB();

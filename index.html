@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Fertilizer & Dealer Management System</title>
     <meta name="description" content="Offline-capable agricultural fertilizer stock, farmer registry & dealer sales monitoring system with Supabase auto-sync." />
-    <meta name="theme-color" content="#059669" />
+    <meta name="theme-color" content="#0ea5e9" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Fertilizer Sys" />
@@ -144,15 +144,15 @@
       <!-- ======================================================== -->
       <section id="viewDashboard" class="view-content">
         <!-- Dealer Exclusive Notice Banner -->
-        <div id="dealerDashboardBadge" class="hidden" style="margin-bottom: 16px; padding: 12px 18px; background: rgba(30, 58, 138, 0.45); border: 1.5px solid #2563eb; border-radius: 8px; font-size: 0.92rem; color: #bfdbfe; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <div id="dealerDashboardBadge" class="hidden" style="margin-bottom: 16px; padding: 12px 18px; background: #e0f2fe; border: 1.5px solid #38bdf8; border-radius: 8px; font-size: 0.92rem; color: #0c4a6e; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
           <div style="display:flex; align-items:center; gap:10px;">
             <span style="font-size:1.4rem;">🏪</span>
             <div>
-              <div style="font-weight: 700; color: white;"><span id="dealerDashboardName">Dealer Store</span> <span id="dealerDashboardReg" style="color:#93c5fd; font-weight: normal; font-size: 0.85rem;"></span></div>
-              <div style="font-size:0.8rem; color:#93c5fd;">Private Dealership Dashboard: Displaying your own stock, sales, and registered farmers only</div>
+              <div style="font-weight: 700; color: #0c4a6e;"><span id="dealerDashboardName">Dealer Store</span> <span id="dealerDashboardReg" style="color:#0369a1; font-weight: normal; font-size: 0.85rem;"></span></div>
+              <div style="font-size:0.8rem; color:#0369a1;">Private Dealership Dashboard: Displaying your own stock, sales, and registered farmers only</div>
             </div>
           </div>
-          <span class="user-role-pill" style="background:#059669; font-size:0.8rem;">Private Dealer Mode</span>
+          <span class="user-role-pill" style="background:#0284c7; font-size:0.8rem;">Private Dealer Mode</span>
         </div>
 
         <!-- Filter Bar -->
@@ -162,7 +162,7 @@
               <div class="filter-title">🔍 Dashboard Filters</div>
               <div class="filter-sub">Filter data by Upazila, Union, Block, Ward, and Date range</div>
             </div>
-            <button type="button" id="btnPrintSummary" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.85rem; height: 38px; background: #1e3a8a; border-color: #2563eb; color: white;">
+            <button type="button" id="btnPrintSummary" class="btn btn-primary" style="padding: 8px 16px; font-size: 0.85rem; height: 38px;">
               🖨️ Print Report
             </button>
           </div>
@@ -259,7 +259,7 @@
                   <th>Opening Stock (kg)</th>
                   <th>Received (kg)</th>
                   <th>Fertilizer Sold / Issued (kg)</th>
-                  <th style="color:#60a5fa;">Closing Stock (kg)</th>
+                  <th style="color:#0369a1;">Closing Stock (kg)</th>
                 </tr>
               </thead>
               <tbody id="fertilizerStatsBody">
@@ -294,10 +294,10 @@
                   <option value="date">Group: Date-wise</option>
                 </select>
               </div>
-              <button type="button" id="btnExportExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #065f46; border-color: #059669; color: white;">
+              <button type="button" id="btnExportExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;">
                 📊 Export Excel
               </button>
-              <button type="button" id="btnExportPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #991b1b; border-color: #dc2626; color: white;">
+              <button type="button" id="btnExportPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;">
                 📄 Export PDF
               </button>
             </div>
@@ -316,7 +316,7 @@
                   <th style="text-align: right;">Opening Stock (kg)</th>
                   <th style="text-align: right;">Received (kg)</th>
                   <th style="text-align: right;">Sold / Issued (kg)</th>
-                  <th style="text-align: right; color:#60a5fa;">Closing Stock (kg)</th>
+                  <th style="text-align: right; color:#0369a1;">Closing Stock (kg)</th>
                 </tr>
               </thead>
               <tbody id="summaryTableBody">
@@ -326,7 +326,7 @@
                   </td>
                 </tr>
               </tbody>
-              <tfoot id="summaryTableFoot" style="font-weight: 700; background: rgba(31, 41, 55, 0.9);">
+              <tfoot id="summaryTableFoot" style="font-weight: 700; background: #e0f2fe; color: #0c4a6e;">
                 <!-- Dynamic Totals row -->
               </tfoot>
             </table>
@@ -335,21 +335,29 @@
 
         <!-- Recent Transactions Table -->
         <div class="data-table-card" id="salesRecordsCard">
-          <div class="table-header" style="flex-wrap: wrap; gap: 12px;">
-            <div>
-              <div class="table-title" id="recentSalesTitle">📋 Recent Sales Records</div>
-              <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
-                Transactions filtered by location and date
+          <div class="table-header" style="flex-direction: column; align-items: stretch; gap: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <div class="table-title" id="recentSalesTitle">📋 Recent Sales Records</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">
+                  Transactions filtered by location and date
+                </div>
+              </div>
+              <!-- Export Actions for Sales -->
+              <div class="export-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                <button type="button" id="btnExportSalesExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;">
+                  📊 Export Excel
+                </button>
+                <button type="button" id="btnExportSalesPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;">
+                  📄 Export PDF
+                </button>
               </div>
             </div>
-            <!-- Export Actions for Sales -->
-            <div class="export-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-              <button type="button" id="btnExportSalesExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #065f46; border-color: #059669; color: white;">
-                📊 Export Excel
-              </button>
-              <button type="button" id="btnExportSalesPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #991b1b; border-color: #dc2626; color: white;">
-                📄 Export PDF
-              </button>
+
+            <!-- Search Section for Recent Sales Records -->
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border);">
+              <input type="text" id="searchSalesInput" placeholder="🔍 Search sales by farmer, NID, serial no, fertilizer, date..." style="max-width: 380px; padding: 7px 14px; font-size: 0.85rem; height: 36px;" />
+              <span id="salesBadgeCount" class="user-role-pill" style="background:#0284c7; white-space:nowrap; padding: 4px 10px; font-size: 0.78rem;">0 Records</span>
             </div>
           </div>
           <div class="responsive-table">
@@ -387,19 +395,19 @@
               </div>
               <!-- Export Actions for Farmers -->
               <div class="export-actions">
-                <button type="button" id="btnExportFarmersExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #065f46; border-color: #059669; color: white;">
+                <button type="button" id="btnExportFarmersExcel" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #059669; border-color: #047857; color: white;">
                   📊 Export Excel
                 </button>
-                <button type="button" id="btnExportFarmersPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #991b1b; border-color: #dc2626; color: white;">
+                <button type="button" id="btnExportFarmersPDF" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; height: 34px; background: #dc2626; border-color: #b91c1c; color: white;">
                   📄 Export PDF
                 </button>
               </div>
             </div>
 
             <!-- Search Section just below the title, left-aligned -->
-            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid rgba(36, 60, 100, 0.6);">
-              <input type="text" id="searchFarmerInput" placeholder="🔍 Search farmer by name, NID, mobile..." style="max-width: 320px; padding: 7px 14px; font-size: 0.85rem; height: 36px; background: #0f1c30; border: 1.5px solid #243c64; border-radius: 6px; color: white;" />
-              <span id="farmerBadgeCount" class="user-role-pill" style="background:#1e40af; white-space:nowrap; padding: 4px 10px; font-size: 0.78rem;">0 Farmers</span>
+            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border);">
+              <input type="text" id="searchFarmerInput" placeholder="🔍 Search farmer by name, NID, mobile..." style="max-width: 320px; padding: 7px 14px; font-size: 0.85rem; height: 36px;" />
+              <span id="farmerBadgeCount" class="user-role-pill" style="background:#0284c7; white-space:nowrap; padding: 4px 10px; font-size: 0.78rem;">0 Farmers</span>
             </div>
           </div>
           <div class="responsive-table">
@@ -439,21 +447,21 @@
           </div>
 
           <!-- Raw Farmer List Quick Lookup -->
-          <div class="raw-farmer-search-card" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(30, 58, 138, 0.18)); border: 1.5px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 18px 20px; margin-bottom: 24px;">
+          <div class="raw-farmer-search-card" style="background: #f0f9ff; border: 1.5px solid #7dd3fc; border-radius: 10px; padding: 18px 20px; margin-bottom: 24px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-              <div style="font-weight: 600; font-size: 1rem; color: #6ee7b7; display: flex; align-items: center; gap: 8px;">
+              <div style="font-weight: 700; font-size: 1rem; color: #0369a1; display: flex; align-items: center; gap: 8px;">
                 <span>🔎</span> Search Raw Farmer List (Reference)
               </div>
-              <span style="font-size: 0.8rem; background: rgba(16, 185, 129, 0.2); color: #a7f3d0; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: 500;">
+              <span style="font-size: 0.8rem; background: #e0f2fe; color: #0369a1; padding: 3px 10px; border-radius: 999px; border: 1px solid #7dd3fc; font-weight: 600;">
                 Auto-fills Part 1 to 4
               </span>
             </div>
-            <p style="font-size: 0.84rem; color: #9ca3af; margin-bottom: 12px; line-height: 1.45;">
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.45;">
               Search reference list by <strong>NID</strong> or <strong>Mobile number</strong>. If found, basic info (1 to 4) auto-fills and you only fill remaining fields (5 to 8). If not found, you can type basic info (1 to 4) manually.
             </p>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
               <div style="flex: 1; min-width: 240px;">
-                <input type="text" id="rawFarmerSearchInput" placeholder="Enter NID or Mobile number to search..." style="width: 100%; padding: 11px 14px; border-radius: 8px; border: 1.5px solid #243c64; background: #0b1524; color: #ffffff;" />
+                <input type="text" id="rawFarmerSearchInput" placeholder="Enter NID or Mobile number to search..." style="width: 100%; padding: 11px 14px; border-radius: 8px;" />
               </div>
               <button type="button" id="btnSearchRawFarmer" class="btn btn-primary" style="padding: 10px 22px;">
                 <span>🔍 Search</span>
@@ -516,11 +524,11 @@
             <!-- 3 & 4. Identification (Unique) -->
             <div class="form-grid">
               <div class="form-group">
-                <label for="f_nid">3. NID (National ID) <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                <label for="f_nid">3. NID (National ID) <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                 <input type="text" id="f_nid" placeholder="Unique NID number (10, 13, or 17 digits)" required />
               </div>
               <div class="form-group">
-                <label for="f_mobile">4. Mobile Number <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                <label for="f_mobile">4. Mobile Number <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                 <input type="tel" id="f_mobile" placeholder="e.g. 01712345678" required />
               </div>
             </div>
@@ -560,17 +568,17 @@
               </div>
 
               <!-- 11.2. Borga details -->
-              <div id="sectionBorga" class="form-grid hidden" style="margin-top: 12px; background: rgba(0,0,0,0.2); padding: 14px; border-radius: 8px;">
+              <div id="sectionBorga" class="form-grid hidden" style="margin-top: 12px; background: #e0f2fe; border: 1px solid #bae6fd; padding: 14px; border-radius: 8px;">
                 <div class="form-group">
                   <label for="f_borga_name">• Land Owner Name <span class="req">*</span></label>
                   <input type="text" id="f_borga_name" placeholder="Owner's full name" />
                 </div>
                 <div class="form-group">
-                  <label for="f_borga_mobile">• Mobile <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                  <label for="f_borga_mobile">• Mobile <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                   <input type="tel" id="f_borga_mobile" placeholder="Owner's mobile" />
                 </div>
                 <div class="form-group">
-                  <label for="f_borga_nid">• NID <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                  <label for="f_borga_nid">• NID <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                   <input type="text" id="f_borga_nid" placeholder="Owner's NID" />
                 </div>
                 <div class="form-group">
@@ -583,17 +591,17 @@
               </div>
 
               <!-- 11.3. PF Land details -->
-              <div id="sectionPF" class="form-grid hidden" style="margin-top: 12px; background: rgba(0,0,0,0.2); padding: 14px; border-radius: 8px;">
+              <div id="sectionPF" class="form-grid hidden" style="margin-top: 12px; background: #e0f2fe; border: 1px solid #bae6fd; padding: 14px; border-radius: 8px;">
                 <div class="form-group">
                   <label for="f_pf_name">• Authority / Owner Name <span class="req">*</span></label>
                   <input type="text" id="f_pf_name" placeholder="Name" />
                 </div>
                 <div class="form-group">
-                  <label for="f_pf_mobile">• Mobile <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                  <label for="f_pf_mobile">• Mobile <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                   <input type="tel" id="f_pf_mobile" placeholder="Mobile" />
                 </div>
                 <div class="form-group">
-                  <label for="f_pf_nid">• NID <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                  <label for="f_pf_nid">• NID <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                   <input type="text" id="f_pf_nid" placeholder="NID" />
                 </div>
               </div>
@@ -652,7 +660,7 @@
           </div>
 
           <!-- Formula Banner -->
-          <div style="margin-bottom: 20px; padding: 12px 16px; background: rgba(37, 99, 235, 0.15); border: 1.5px solid #2563eb; border-radius: 8px; font-size: 0.88rem; color: #93c5fd; display: flex; align-items: center; gap: 8px;">
+          <div style="margin-bottom: 20px; padding: 12px 16px; background: #e0f2fe; border: 1.5px solid #7dd3fc; border-radius: 8px; font-size: 0.88rem; color: #0c4a6e; display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 1.1rem;">📐</span>
             <span><strong>Stock Register Formula:</strong> <code>Closing Stock = Opening Stock + Received - Issued</code></span>
           </div>
@@ -727,7 +735,7 @@
           <!-- Current Dealer's Stock Register History -->
           <div style="margin-top: 32px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-              <h3 style="font-size: 1rem; color:#d1d5db;">Stock Register (Closing Stock = Opening Stock + Received - Issued)</h3>
+              <h3 style="font-size: 1rem; color:#0c4a6e;">Stock Register (Closing Stock = Opening Stock + Received - Issued)</h3>
             </div>
             <div class="responsive-table">
               <table>
@@ -738,9 +746,9 @@
                     <th>Type</th>
                     <th>Reference No.</th>
                     <th>Farmer</th>
-                    <th style="text-align: right; color:#34d399;">Received Qty (kg)</th>
-                    <th style="text-align: right; color:#f87171;">Issued Qty (kg)</th>
-                    <th style="text-align: right; color:#60a5fa; font-weight:700;">Closing Stock (kg)</th>
+                    <th style="text-align: right; color:#047857;">Received Qty (kg)</th>
+                    <th style="text-align: right; color:#dc2626;">Issued Qty (kg)</th>
+                    <th style="text-align: right; color:#0369a1; font-weight:700;">Closing Stock (kg)</th>
                     <th>Remarks</th>
                   </tr>
                 </thead>
@@ -779,7 +787,7 @@
 
               <!-- 2. Registration Number -->
               <div class="form-group">
-                <label for="d_reg_no">2. Registration Number <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                <label for="d_reg_no">2. Registration Number <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                 <input type="text" id="d_reg_no" placeholder="e.g. DLR-2024-001" required />
               </div>
 
@@ -822,7 +830,7 @@
 
           <!-- List of Registered Dealers Table -->
           <div style="margin-top: 32px;">
-            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#d1d5db;">All Registered Dealers</h3>
+            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#0c4a6e;">All Registered Dealers</h3>
             <div class="responsive-table">
               <table>
                 <thead>
@@ -870,7 +878,7 @@
 
               <!-- Username (Unique) -->
               <div class="form-group">
-                <label for="c_username">Username <span class="req">*</span> <small style="color:#a7f3d0;">(Unique)</small></label>
+                <label for="c_username">Username <span class="req">*</span> <small style="color:#0284c7;">(Unique)</small></label>
                 <input type="text" id="c_username" placeholder="e.g. contributor_01" required />
               </div>
 
@@ -900,7 +908,7 @@
 
           <!-- List of Registered Contributors Table -->
           <div style="margin-top: 32px;">
-            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#d1d5db;">All Registered Contributors</h3>
+            <h3 style="font-size: 1rem; margin-bottom: 12px; color:#0c4a6e;">All Registered Contributors</h3>
             <div class="responsive-table">
               <table>
                 <thead>
@@ -940,7 +948,7 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <h3 id="syncModalTitle" style="font-size: 1.15rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+            <h3 id="syncModalTitle" style="font-size: 1.15rem; font-weight: 700; color: #0c4a6e; display: flex; align-items: center; gap: 8px;">
               <span>🔄</span> Sync &amp; Offline Storage Manager
             </h3>
             <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
@@ -957,7 +965,7 @@
               <div>
                 <div style="font-size: 0.82rem; color: var(--text-muted);">Connection &amp; Sync State</div>
                 <div id="modalConnectionText" style="font-weight: 700; font-size: 1rem; margin-top: 2px;">🟢 Online &amp; Ready</div>
-                <div id="modalLastSyncedText" style="font-size: 0.78rem; color: #93c5fd; margin-top: 3px;">Last synced: Never</div>
+                <div id="modalLastSyncedText" style="font-size: 0.78rem; color: #0369a1; margin-top: 3px;">Last synced: Never</div>
               </div>
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <label class="toggle-label" title="Automatically upload offline entries when connection returns">
@@ -974,7 +982,7 @@
           <!-- PWA Installation Status -->
           <div class="sync-section-card" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
             <div>
-              <div style="font-weight: 600; font-size: 0.9rem; color: #6ee7b7;">📲 PWA Installation &amp; App Cache</div>
+              <div style="font-weight: 700; font-size: 0.9rem; color: #047857;">📲 PWA Installation &amp; App Cache</div>
               <div id="modalPwaStatusText" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 3px;">
                 Checking offline service worker status...
               </div>
@@ -983,7 +991,7 @@
               <button type="button" id="btnModalInstallPwa" class="btn btn-primary hidden" style="padding: 8px 14px; font-size: 0.83rem;">
                 📲 Install App
               </button>
-              <button type="button" id="btnRefreshOfflineCache" class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.83rem; background: #1e40af;">
+              <button type="button" id="btnRefreshOfflineCache" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.83rem;">
                 📥 Refresh Offline Cache
               </button>
             </div>
@@ -992,7 +1000,7 @@
           <!-- IndexedDB Storage Stats -->
           <div class="sync-section-card">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-              <div style="font-weight: 600; font-size: 0.9rem; color: #bfdbfe;">🗄️ IndexedDB Local Storage</div>
+              <div style="font-weight: 700; font-size: 0.9rem; color: #0369a1;">🗄️ IndexedDB Local Storage</div>
               <div id="idbQuotaText" style="font-size: 0.78rem; color: var(--text-muted);">Calculating storage...</div>
             </div>
             <div id="idbStatsGrid" class="storage-grid"></div>
@@ -1000,7 +1008,7 @@
               <button type="button" id="btnExportOfflineQueue" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">
                 💾 Export Queue Backup (JSON)
               </button>
-              <button type="button" id="btnClearReadCache" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;">
+              <button type="button" id="btnClearReadCache" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c;">
                 🧹 Clear Read Cache (Safe)
               </button>
             </div>
@@ -1009,7 +1017,7 @@
           <!-- Offline Outbox / Sync Queue -->
           <div class="sync-section-card">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-              <div style="font-weight: 600; font-size: 0.9rem; color: #fde68a;">📤 Offline Sync Queue (<span id="modalQueueCount">0</span>)</div>
+              <div style="font-weight: 700; font-size: 0.9rem; color: #b45309;">📤 Offline Sync Queue (<span id="modalQueueCount">0</span>)</div>
               <button type="button" id="btnRetryAllFailed" class="btn btn-primary hidden" style="padding: 5px 12px; font-size: 0.78rem; background: #d97706;">
                 ↻ Retry All Failed
               </button>
@@ -1020,6 +1028,40 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Same-Day Fertilizer Purchase Confirmation Popup Modal -->
+    <div id="duplicatePurchaseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dupModalTitle">
+      <div class="modal-card modal-compact">
+        <div class="modal-header modal-header-warning">
+          <div>
+            <h3 id="dupModalTitle" style="font-size: 1.08rem; font-weight: 700; color: #92400e; display: flex; align-items: center; gap: 8px;">
+              <span>⚠️</span> Same-Day Fertilizer Purchase Alert
+            </h3>
+            <p style="font-size: 0.8rem; color: #b45309; margin-top: 2px;">
+              Duplicate purchase check for selected farmer &amp; date
+            </p>
+          </div>
+          <button type="button" id="btnCloseDupModal" class="btn-modal-close" title="Cancel">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div id="dupPurchaseSummary" style="font-size: 0.9rem; color: #1e293b; line-height: 1.5;"></div>
+          <div id="dupPurchaseList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; color: #92400e; font-weight: 500;">
+            This farmer has already purchased fertilizer on this date. Do you want to <strong>proceed</strong> with issuing another transaction, or <strong>cancel</strong>?
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnDupPurchaseCancel" class="btn btn-secondary" style="background: #fef2f2; border-color: #fca5a5; color: #b91c1c;">
+            ✕ Cancel
+          </button>
+          <button type="button" id="btnDupPurchaseProceed" class="btn btn-primary">
+            ✓ Proceed Anyway
+          </button>
         </div>
       </div>
     </div>

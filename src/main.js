@@ -359,7 +359,7 @@ async function refreshIDBStatsUI() {
       <div class="storage-stat-lbl">Raw Ref List</div>
     </div>
     <div class="storage-stat-box">
-      <div class="storage-stat-num" style="color:${stats.counts.pendingQueue + stats.counts.errorQueue > 0 ? '#fde68a' : '#34d399'};">${stats.counts.pendingQueue + stats.counts.errorQueue}</div>
+      <div class="storage-stat-num" style="color:${stats.counts.pendingQueue + stats.counts.errorQueue > 0 ? '#d97706' : '#059669'};">${stats.counts.pendingQueue + stats.counts.errorQueue}</div>
       <div class="storage-stat-lbl">Outbox Queue</div>
     </div>
   `;
@@ -394,19 +394,19 @@ function renderSyncUI(syncState) {
   if (modalConnectionText) {
     if (syncState.syncing) {
       modalConnectionText.textContent = '🔄 Syncing offline queue to Supabase...';
-      modalConnectionText.style.color = '#93c5fd';
+      modalConnectionText.style.color = '#0369a1';
     } else if (!syncState.online) {
       modalConnectionText.textContent = '🟡 Offline Mode (Saving locally to IndexedDB)';
-      modalConnectionText.style.color = '#fde68a';
+      modalConnectionText.style.color = '#b45309';
     } else if (syncState.errorCount > 0) {
       modalConnectionText.textContent = `🔴 Online (${syncState.errorCount} sync error${syncState.errorCount > 1 ? 's' : ''} need review)`;
-      modalConnectionText.style.color = '#fca5a5';
+      modalConnectionText.style.color = '#dc2626';
     } else if (syncState.pendingCount > 0) {
       modalConnectionText.textContent = `🟡 Online (${syncState.pendingCount} pending upload)`;
-      modalConnectionText.style.color = '#fde68a';
+      modalConnectionText.style.color = '#b45309';
     } else {
       modalConnectionText.textContent = '🟢 Online & Synced with Supabase';
-      modalConnectionText.style.color = '#6ee7b7';
+      modalConnectionText.style.color = '#047857';
     }
   }
 
@@ -439,7 +439,7 @@ function renderSyncUI(syncState) {
           const isErr = item.status === 'error';
           const statusPill =
             item.status === 'syncing'
-              ? '<span class="user-role-pill" style="background:#2563eb;">SYNCING</span>'
+              ? '<span class="user-role-pill" style="background:#0284c7;">SYNCING</span>'
               : isErr
                 ? '<span class="user-role-pill" style="background:#dc2626;">ERROR</span>'
                 : '<span class="user-role-pill" style="background:#d97706;">PENDING</span>';
@@ -448,18 +448,18 @@ function renderSyncUI(syncState) {
             <div class="queue-item ${isErr ? 'queue-error' : ''}">
               <div style="flex:1; min-width:200px;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <span class="user-role-pill" style="background:#1e3a8a;">${item.entity.toUpperCase()}</span>
+                  <span class="user-role-pill" style="background:#0369a1;">${item.entity.toUpperCase()}</span>
                   ${statusPill}
-                  <strong style="font-size:0.86rem; color:#ffffff;">${item.summary}</strong>
+                  <strong style="font-size:0.86rem; color:#0f172a;">${item.summary}</strong>
                 </div>
                 <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
                   Queued: ${formatSyncTimestamp(item.created_at)} • Retries: ${item.retries || 0}
                 </div>
-                ${item.last_error ? `<div style="font-size:0.78rem; color:#fca5a5; margin-top:4px;">⚠️ ${item.last_error}</div>` : ''}
+                ${item.last_error ? `<div style="font-size:0.78rem; color:#dc2626; margin-top:4px;">⚠️ ${item.last_error}</div>` : ''}
               </div>
               <div style="display:flex; gap:6px;">
                 <button type="button" class="btn btn-primary btn-queue-retry" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem;">↻ Retry</button>
-                <button type="button" class="btn btn-secondary btn-queue-discard" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem; background:#7f1d1d;">Discard</button>
+                <button type="button" class="btn btn-danger btn-queue-discard" data-queue-id="${item.queue_id}" style="padding:4px 10px; font-size:0.76rem;">Discard</button>
               </div>
             </div>
           `;
@@ -1217,17 +1217,17 @@ async function searchRawFarmer(queryVal, isAutoTrigger = false) {
 
     if (rawSearchStatus) {
       rawSearchStatus.style.display = 'block';
-      rawSearchStatus.style.background = 'rgba(16, 185, 129, 0.15)';
-      rawSearchStatus.style.border = '1px solid rgba(16, 185, 129, 0.5)';
-      rawSearchStatus.style.color = '#6ee7b7';
+      rawSearchStatus.style.background = '#ecfdf5';
+      rawSearchStatus.style.border = '1px solid #6ee7b7';
+      rawSearchStatus.style.color = '#065f46';
       rawSearchStatus.innerHTML = `
-        <div style="font-weight: 600; display: flex; align-items: center; gap: 6px;">
+        <div style="font-weight: 700; display: flex; align-items: center; gap: 6px;">
           <span>✅</span> Farmer record found in Raw Farmer List!
         </div>
-        <div style="margin-top: 4px; color: #e5e7eb;">
+        <div style="margin-top: 4px; color: #1e293b;">
           <strong>${matchedRecord.farmer_name || matchedRecord.name}</strong> • NID: <code>${matchedRecord.nid || 'N/A'}</code> • Mobile: <code>${matchedRecord.mobile || 'N/A'}</code>
         </div>
-        <div style="margin-top: 6px; font-size: 0.82rem; color: #a7f3d0;">
+        <div style="margin-top: 6px; font-size: 0.82rem; color: #047857;">
           👉 Basic info (Parts 1 to 4) auto-filled. Please fill remaining fields (Parts 5 to 8) below.
         </div>
       `;
@@ -1236,8 +1236,8 @@ async function searchRawFarmer(queryVal, isAutoTrigger = false) {
     // Highlight animation on auto-filled inputs
     [nameField, villageField, blockField, wardField, unionField, nidField, mobileField].filter(Boolean).forEach(el => {
       el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
-      el.style.borderColor = '#10b981';
-      el.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.3)';
+      el.style.borderColor = '#059669';
+      el.style.boxShadow = '0 0 0 3px rgba(5, 150, 105, 0.25)';
       setTimeout(() => {
         el.style.borderColor = '';
         el.style.boxShadow = '';
@@ -1253,14 +1253,14 @@ async function searchRawFarmer(queryVal, isAutoTrigger = false) {
     // Farmer not found: inform user and allow manual typing of 1 to 4
     if (rawSearchStatus) {
       rawSearchStatus.style.display = 'block';
-      rawSearchStatus.style.background = 'rgba(245, 158, 11, 0.15)';
-      rawSearchStatus.style.border = '1px solid rgba(245, 158, 11, 0.4)';
-      rawSearchStatus.style.color = '#fde68a';
+      rawSearchStatus.style.background = '#fffbeb';
+      rawSearchStatus.style.border = '1px solid #fcd34d';
+      rawSearchStatus.style.color = '#92400e';
       rawSearchStatus.innerHTML = `
-        <div style="font-weight: 600; display: flex; align-items: center; gap: 6px;">
+        <div style="font-weight: 700; display: flex; align-items: center; gap: 6px;">
           <span>ℹ️</span> Farmer with NID / Mobile "<strong>${query}</strong>" not found in Raw Farmer List.
         </div>
-        <div style="margin-top: 4px; color: #e5e7eb; font-size: 0.85rem;">
+        <div style="margin-top: 4px; color: #475569; font-size: 0.85rem;">
           Please type farmer basic info (Parts 1 to 4) manually below and proceed with registration.
         </div>
       `;
@@ -1505,9 +1505,195 @@ if (r_transaction_type) {
   });
 }
 
-// Set default transaction date to today
-if (document.getElementById('r_date')) {
-  document.getElementById('r_date').valueAsDate = new Date();
+// Same-Day Fertilizer Purchase Alert Modal References
+const duplicatePurchaseModal = document.getElementById('duplicatePurchaseModal');
+const dupPurchaseSummary = document.getElementById('dupPurchaseSummary');
+const dupPurchaseList = document.getElementById('dupPurchaseList');
+const btnCloseDupModal = document.getElementById('btnCloseDupModal');
+const btnDupPurchaseCancel = document.getElementById('btnDupPurchaseCancel');
+const btnDupPurchaseProceed = document.getElementById('btnDupPurchaseProceed');
+let confirmedSameDayKey = null;
+let pendingDupResolver = null;
+
+async function findSameDayFarmerPurchases(farmerId, dateStr) {
+  if (!farmerId || !dateStr) return [];
+
+  const matchesById = new Map();
+  const isSameDayIssued = (tx) => {
+    const fId = tx.customer_id || tx.farmer_id;
+    const txDate = String(tx.transaction_date || tx.sale_date || '').slice(0, 10);
+    const txType = String(tx.transaction_type || (tx.sale_date ? 'ISSUED' : '')).toUpperCase();
+    return fId === farmerId && txDate === dateStr && (txType.includes('ISS') || txType.includes('SALE'));
+  };
+
+  // 1. Check all transactions stored in IndexedDB & in-memory cache (includes offline queued rows)
+  const localTxs = await getAll(STORES.TRANSACTIONS);
+  [...localTxs, ...transactionsCache].forEach((tx) => {
+    if (isSameDayIssued(tx) && tx.id) {
+      matchesById.set(tx.id, tx);
+    }
+  });
+
+  // 2. Also query live Supabase across all dealers on that date when online
+  if (isSupabaseConfigured && navigator.onLine) {
+    try {
+      let res = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('transaction_date', dateStr)
+        .eq('transaction_type', 'ISSUED');
+
+      if (res.error) {
+        res = await supabase
+          .from('Transaction')
+          .select('*')
+          .eq('transaction_date', dateStr)
+          .eq('transaction_type', 'ISSUED');
+      }
+
+      if (!res.error && Array.isArray(res.data)) {
+        res.data.forEach((tx) => {
+          if (isSameDayIssued(tx) && tx.id) {
+            matchesById.set(tx.id, tx);
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('Same-day purchase remote check note:', err);
+    }
+  }
+
+  return Array.from(matchesById.values());
+}
+
+function showSameDayPurchaseModal(farmerId, dateStr, existingPurchases) {
+  return new Promise((resolve) => {
+    const farmerObj = farmersCache.find((f) => f.id === farmerId);
+    const farmerName = farmerObj?.farmer_name || 'Selected Farmer';
+    const farmerDetails = farmerObj
+      ? `NID: <code>${farmerObj.nid}</code> • Mobile: <code>${farmerObj.mobile}</code>`
+      : '';
+
+    if (dupPurchaseSummary) {
+      dupPurchaseSummary.innerHTML = `
+        <div><strong>Farmer:</strong> ${farmerName}</div>
+        ${farmerDetails ? `<div style="margin-top:3px; color:#475569; font-size:0.84rem;">${farmerDetails}</div>` : ''}
+        <div style="margin-top:3px;"><strong>Transaction Date:</strong> <code>${dateStr}</code></div>
+        <div style="margin-top:8px; font-weight:600; color:#0c4a6e;">Previous purchase(s) recorded on ${dateStr}:</div>
+      `;
+    }
+
+    if (dupPurchaseList) {
+      dupPurchaseList.innerHTML = existingPurchases
+        .map((tx) => {
+          const qty = parseFloat(tx.issued_qty) || parseFloat(tx.quantity_kg) || 0;
+          const ref = tx.reference_no || tx.register_serial_no || 'N/A';
+          const dealerObj = dealersCache.find((d) => d.id === tx.dealer_id);
+          const dealerLabel = dealerObj ? dealerObj.dealer_name : 'Dealer';
+          return `
+            <div class="dup-purchase-item">
+              <div>
+                <span class="user-role-pill" style="background:#0284c7;">${tx.fertilizer_name || 'Fertilizer'}</span>
+                <strong style="margin-left:6px;">${qty.toLocaleString()} kg</strong>
+                <div style="font-size:0.78rem; color:#475569; margin-top:3px;">
+                  Memo/Ref: <code>${ref}</code> • Dealer: ${dealerLabel}
+                </div>
+              </div>
+              <span style="font-size:0.75rem; font-weight:600; color:#b45309;">${tx._sync_status === 'pending' ? 'Offline Queue' : 'Recorded'}</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    pendingDupResolver = (proceed) => {
+      if (duplicatePurchaseModal) duplicatePurchaseModal.classList.add('hidden');
+      pendingDupResolver = null;
+      resolve(proceed);
+    };
+
+    if (duplicatePurchaseModal) {
+      duplicatePurchaseModal.classList.remove('hidden');
+    } else {
+      const ok = window.confirm(
+        `${farmerName} has already purchased fertilizer on ${dateStr}. Proceed anyway?`
+      );
+      resolve(ok);
+    }
+  });
+}
+
+function resolveDupModal(proceed) {
+  if (typeof pendingDupResolver === 'function') {
+    pendingDupResolver(proceed);
+  } else if (duplicatePurchaseModal) {
+    duplicatePurchaseModal.classList.add('hidden');
+  }
+}
+
+if (btnDupPurchaseProceed) {
+  btnDupPurchaseProceed.addEventListener('click', () => resolveDupModal(true));
+}
+if (btnDupPurchaseCancel) {
+  btnDupPurchaseCancel.addEventListener('click', () => resolveDupModal(false));
+}
+if (btnCloseDupModal) {
+  btnCloseDupModal.addEventListener('click', () => resolveDupModal(false));
+}
+if (duplicatePurchaseModal) {
+  duplicatePurchaseModal.addEventListener('click', (e) => {
+    if (e.target === duplicatePurchaseModal) resolveDupModal(false);
+  });
+}
+
+async function checkSameDayPurchasePrompt() {
+  if (!r_farmer_id || !r_transaction_type || r_transaction_type.value !== 'ISSUED') return true;
+  const farmerId = (r_farmer_id.value || '').trim();
+  const dateInput = document.getElementById('r_date');
+  const dateStr = (dateInput?.value || '').trim();
+  if (!farmerId || !dateStr) {
+    confirmedSameDayKey = null;
+    return true;
+  }
+
+  const key = `${farmerId}|${dateStr}`;
+  if (confirmedSameDayKey === key) return true;
+
+  const existing = await findSameDayFarmerPurchases(farmerId, dateStr);
+  if (existing.length === 0) {
+    confirmedSameDayKey = null;
+    return true;
+  }
+
+  const proceed = await showSameDayPurchaseModal(farmerId, dateStr, existing);
+  if (proceed) {
+    confirmedSameDayKey = key;
+    if (r_issued_qty) setTimeout(() => r_issued_qty.focus(), 100);
+    return true;
+  }
+
+  confirmedSameDayKey = null;
+  r_farmer_id.value = '';
+  showToast('Farmer selection cancelled due to same-day purchase.', false);
+  return false;
+}
+
+if (r_farmer_id) {
+  r_farmer_id.addEventListener('change', () => {
+    confirmedSameDayKey = null;
+    checkSameDayPurchasePrompt();
+  });
+}
+
+const r_date_input = document.getElementById('r_date');
+if (r_date_input) {
+  r_date_input.valueAsDate = new Date();
+  r_date_input.addEventListener('change', () => {
+    confirmedSameDayKey = null;
+    if (r_transaction_type?.value === 'ISSUED' && r_farmer_id?.value) {
+      checkSameDayPurchasePrompt();
+    }
+  });
 }
 
 async function loadDealerRegisterTable() {
@@ -1650,9 +1836,9 @@ function renderRegisterTable(items) {
         <td>${typeBadge}${syncTag}</td>
         <td><code>${r.referenceNo}</code></td>
         <td>${r.farmer}</td>
-        <td style="text-align: right; color:#34d399; font-weight:600;">${r.receivedQty > 0 ? `+${r.receivedQty.toLocaleString()} kg` : '-'}</td>
-        <td style="text-align: right; color:#f87171; font-weight:600;">${r.issuedQty > 0 ? `-${r.issuedQty.toLocaleString()} kg` : '-'}</td>
-        <td style="text-align: right; color:#60a5fa; font-weight:700; font-size:0.98rem;">${r.closingStock.toLocaleString()} kg</td>
+        <td style="text-align: right; color:#047857; font-weight:600;">${r.receivedQty > 0 ? `+${r.receivedQty.toLocaleString()} kg` : '-'}</td>
+        <td style="text-align: right; color:#dc2626; font-weight:600;">${r.issuedQty > 0 ? `-${r.issuedQty.toLocaleString()} kg` : '-'}</td>
+        <td style="text-align: right; color:#0369a1; font-weight:700; font-size:0.98rem;">${r.closingStock.toLocaleString()} kg</td>
         <td style="font-size:0.82rem; color:var(--text-muted);">${r.remarks}</td>
       </tr>
     `;
@@ -1708,6 +1894,11 @@ if (formRegister) {
     const fertVal = document.getElementById('r_fertilizer').value;
     const dateVal = document.getElementById('r_date').value;
 
+    if (type === 'ISSUED' && farmerId) {
+      const okToProceed = await checkSameDayPurchasePrompt();
+      if (!okToProceed) return;
+    }
+
     const rawTxDealer = currentUser?.dealer?.id;
     const validTxDealer = isValidUUID(rawTxDealer) ? rawTxDealer : (dealersCache.find(d => isValidUUID(d.id))?.id || null);
 
@@ -1739,6 +1930,7 @@ if (formRegister) {
       await hydrateCachesFromIDB();
 
       if (type === 'ISSUED') {
+        confirmedSameDayKey = null;
         if (r_issued_qty) r_issued_qty.value = '';
         if (r_farmer_id) r_farmer_id.value = '';
         if (r_reference_no) r_reference_no.value = 'Memo-' + Date.now().toString().slice(-4);
@@ -2006,6 +2198,8 @@ const metricSoldKg = document.getElementById('metricSoldKg');
 const metricStockKg = document.getElementById('metricStockKg');
 const fertilizerStatsBody = document.getElementById('fertilizerStatsBody');
 const recentSalesTableBody = document.getElementById('recentSalesTableBody');
+const searchSalesInput = document.getElementById('searchSalesInput');
+const salesBadgeCount = document.getElementById('salesBadgeCount');
 const registeredFarmersTableBody = document.getElementById('registeredFarmersTableBody');
 const searchFarmerInput = document.getElementById('searchFarmerInput');
 const farmerBadgeCount = document.getElementById('farmerBadgeCount');
@@ -2257,47 +2451,81 @@ function computeAndRenderDashboard() {
       <tr>
         <td><strong>${ft}</strong></td>
         <td>${item.opening.toLocaleString()} kg</td>
-        <td style="color:#34d399; font-weight:600;">+${item.received.toLocaleString()} kg</td>
-        <td style="color:#f87171; font-weight:600;">-${item.sold.toLocaleString()} kg</td>
-        <td><strong style="color:${item.closing >= 0 ? '#60a5fa' : '#f87171'}; font-size:1.02rem;">${item.closing.toLocaleString()} kg</strong></td>
+        <td style="color:#047857; font-weight:600;">+${item.received.toLocaleString()} kg</td>
+        <td style="color:#dc2626; font-weight:600;">-${item.sold.toLocaleString()} kg</td>
+        <td><strong style="color:${item.closing >= 0 ? '#0369a1' : '#dc2626'}; font-size:1.02rem;">${item.closing.toLocaleString()} kg</strong></td>
       </tr>
     `;
   }).join('');
 
-  // Render Recent Sales Table & Cache for export (filtered to dealer)
-  currentFilteredSalesData = filteredSales.map(s => {
+  // Render Recent Sales Table & Cache for export (with search filter)
+  const salesSearchQuery = (searchSalesInput?.value || '').toLowerCase().trim();
+  const mappedSales = filteredSales.map(s => {
     const fId = s.customer_id || s.farmer_id;
     const farmerObj = s.farmers || farmersCache.find(f => f.id === fId);
+    const farmerName = farmerObj?.farmer_name || (s.customer && s.customer !== 'Blank' ? s.customer : 'Registered Farmer');
+    const farmerLoc = farmerObj ? `${farmerObj.village}, Ward ${farmerObj.ward}, Block ${farmerObj.block}, ${farmerObj.union_name}` : 'N/A';
+    const farmerShortLoc = farmerObj ? `${farmerObj.village}, Ward ${farmerObj.ward}` : 'N/A';
     return {
+      raw: s,
       date: s.transaction_date || s.sale_date || 'N/A',
       serial: s.reference_no || s.register_serial_no || 'N/A',
-      farmerName: s.customer || farmerObj?.farmer_name || 'Registered Farmer',
-      farmerLocation: farmerObj ? `${farmerObj.village}, Ward ${farmerObj.ward}, Block ${farmerObj.block}, ${farmerObj.union_name}` : 'N/A',
-      fertilizer: s.fertilizer_name,
-      quantityKg: parseFloat(s.issued_qty) || parseFloat(s.quantity_kg) || 0
+      farmerName,
+      farmerNid: farmerObj?.nid || '',
+      farmerMobile: farmerObj?.mobile || '',
+      farmerLocation: farmerLoc,
+      farmerShortLoc,
+      fertilizer: s.fertilizer_name || '',
+      quantityKg: parseFloat(s.issued_qty) || parseFloat(s.quantity_kg) || 0,
+      syncStatus: s._sync_status || 'synced'
     };
   });
 
-  if (filteredSales.length === 0) {
-    recentSalesTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No sales records found matching the filter.</td></tr>`;
+  const searchFilteredSales = mappedSales.filter(item => {
+    if (!salesSearchQuery) return true;
+    return (
+      item.farmerName.toLowerCase().includes(salesSearchQuery) ||
+      item.farmerNid.toLowerCase().includes(salesSearchQuery) ||
+      item.farmerMobile.toLowerCase().includes(salesSearchQuery) ||
+      item.serial.toLowerCase().includes(salesSearchQuery) ||
+      item.fertilizer.toLowerCase().includes(salesSearchQuery) ||
+      item.date.toLowerCase().includes(salesSearchQuery) ||
+      item.farmerLocation.toLowerCase().includes(salesSearchQuery)
+    );
+  });
+
+  currentFilteredSalesData = searchFilteredSales.map(({ date, serial, farmerName, farmerLocation, fertilizer, quantityKg }) => ({
+    date,
+    serial,
+    farmerName,
+    farmerLocation,
+    fertilizer,
+    quantityKg
+  }));
+
+  if (salesBadgeCount) {
+    salesBadgeCount.textContent = `${searchFilteredSales.length} Record${searchFilteredSales.length === 1 ? '' : 's'}`;
+  }
+
+  if (searchFilteredSales.length === 0) {
+    recentSalesTableBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No sales records found matching the filter or search.</td></tr>`;
   } else {
-    recentSalesTableBody.innerHTML = filteredSales.slice(0, 25).map(s => {
-      const fId = s.customer_id || s.farmer_id;
-      const farmerObj = s.farmers || farmersCache.find(f => f.id === fId);
-      const farmerName = s.customer || farmerObj?.farmer_name || 'Registered Farmer';
-      const farmerLoc = farmerObj ? `${farmerObj.village}, Ward ${farmerObj.ward}` : 'N/A';
-      const saleDate = s.transaction_date || s.sale_date || 'N/A';
-      const refNo = s.reference_no || s.register_serial_no || 'N/A';
-      const qty = parseFloat(s.issued_qty) || parseFloat(s.quantity_kg) || 0;
+    recentSalesTableBody.innerHTML = searchFilteredSales.slice(0, 50).map(item => {
+      const syncTag =
+        item.syncStatus === 'pending'
+          ? '<span class="sync-badge-inline sync-badge-pending">⏳ Pending</span>'
+          : item.syncStatus === 'error'
+            ? '<span class="sync-badge-inline sync-badge-error">⚠️ Error</span>'
+            : '';
 
       return `
         <tr>
-          <td>${saleDate}</td>
-          <td><code>${refNo}</code></td>
-          <td><strong>${farmerName}</strong></td>
-          <td style="color:var(--text-muted); font-size:0.82rem;">${farmerLoc}</td>
-          <td><span class="user-role-pill" style="background:#047857;">${s.fertilizer_name}</span></td>
-          <td><strong>${qty.toLocaleString()}</strong> kg</td>
+          <td>${item.date}</td>
+          <td><code>${item.serial}</code></td>
+          <td><strong>${item.farmerName}</strong>${syncTag}</td>
+          <td style="color:var(--text-muted); font-size:0.82rem;">${item.farmerShortLoc}</td>
+          <td><span class="user-role-pill" style="background:#0284c7;">${item.fertilizer}</span></td>
+          <td><strong>${item.quantityKg.toLocaleString()}</strong> kg</td>
         </tr>
       `;
     }).join('');
@@ -2351,7 +2579,7 @@ function computeAndRenderDashboard() {
 
       const regDealer = dealersCache.find(d => isMatchDealerId(d.id, f.dealer_id));
       const dealerTag = regDealer 
-        ? `<div style="font-size:0.75rem; color:#93c5fd; margin-top:2px;">Reg by: ${regDealer.dealer_name}</div>` 
+        ? `<div style="font-size:0.75rem; color:#0284c7; margin-top:2px; font-weight:500;">Reg by: ${regDealer.dealer_name}</div>` 
         : '';
 
       const syncBadge =
@@ -2367,7 +2595,7 @@ function computeAndRenderDashboard() {
             <strong>${f.farmer_name}</strong>${syncBadge}
             ${dealerTag}
           </td>
-          <td><a href="tel:${f.mobile}" style="color:#60a5fa; text-decoration:none;">${f.mobile}</a></td>
+          <td><a href="tel:${f.mobile}" style="color:#0284c7; text-decoration:none; font-weight:600;">${f.mobile}</a></td>
           <td><code>${f.nid}</code></td>
           <td style="font-size:0.85rem;">
             ${f.village}, Ward ${f.ward}, Block ${f.block}<br/>
@@ -2562,11 +2790,11 @@ function renderSummaryReport(filteredSales, matchingFarmers) {
         <td>${row.union}</td>
         <td>${row.block}</td>
         <td>${row.ward}</td>
-        <td style="text-align: right;"><span class="user-role-pill" style="background:#2563eb;">${row.farmerCount}</span></td>
+        <td style="text-align: right;"><span class="user-role-pill" style="background:#0284c7;">${row.farmerCount}</span></td>
         <td style="text-align: right;">${row.openingStock.toLocaleString()} kg</td>
-        <td style="text-align: right; color:#34d399; font-weight:600;">+${row.receivedStock.toLocaleString()} kg</td>
-        <td style="text-align: right; color:#f87171; font-weight:600;">-${row.soldKg.toLocaleString()} kg</td>
-        <td style="text-align: right; font-weight:700; color:#60a5fa;">${row.closingStock.toLocaleString()} kg</td>
+        <td style="text-align: right; color:#047857; font-weight:600;">+${row.receivedStock.toLocaleString()} kg</td>
+        <td style="text-align: right; color:#dc2626; font-weight:600;">-${row.soldKg.toLocaleString()} kg</td>
+        <td style="text-align: right; font-weight:700; color:#0369a1;">${row.closingStock.toLocaleString()} kg</td>
       </tr>
     `;
   }).join('');
@@ -2601,11 +2829,11 @@ function renderSummaryReport(filteredSales, matchingFarmers) {
   summaryTableFoot.innerHTML = `
     <tr>
       <td colspan="5" style="padding: 12px 14px;">${footerTitle}</td>
-      <td style="text-align: right;"><span class="user-role-pill" style="background:#1d4ed8;">${uniqueFarmersCount}</span></td>
+      <td style="text-align: right;"><span class="user-role-pill" style="background:#0369a1;">${uniqueFarmersCount}</span></td>
       <td style="text-align: right;">${totalOpening.toLocaleString()} kg</td>
-      <td style="text-align: right; color:#34d399; font-size:1.05rem;">+${totalReceived.toLocaleString()} kg</td>
-      <td style="text-align: right; color:#f87171; font-size:1.05rem;">-${totalSold.toLocaleString()} kg</td>
-      <td style="text-align: right; color:#60a5fa; font-size:1.05rem; font-weight:800;">${totalClosing.toLocaleString()} kg</td>
+      <td style="text-align: right; color:#047857; font-size:1.05rem;">+${totalReceived.toLocaleString()} kg</td>
+      <td style="text-align: right; color:#dc2626; font-size:1.05rem;">-${totalSold.toLocaleString()} kg</td>
+      <td style="text-align: right; color:#0c4a6e; font-size:1.05rem; font-weight:800;">${totalClosing.toLocaleString()} kg</td>
     </tr>
   `;
 }
@@ -2914,6 +3142,9 @@ if (btnExportFarmersPDF) btnExportFarmersPDF.addEventListener('click', exportFar
 filterWard.addEventListener('input', computeAndRenderDashboard);
 if (filterStartDate) filterStartDate.addEventListener('change', computeAndRenderDashboard);
 if (filterEndDate) filterEndDate.addEventListener('change', computeAndRenderDashboard);
+if (searchSalesInput) {
+  searchSalesInput.addEventListener('input', computeAndRenderDashboard);
+}
 if (searchFarmerInput) {
   searchFarmerInput.addEventListener('input', computeAndRenderDashboard);
 }
@@ -2932,6 +3163,7 @@ btnResetFilters.addEventListener('click', () => {
   filterWard.value = '';
   if (filterStartDate) filterStartDate.value = '';
   if (filterEndDate) filterEndDate.value = '';
+  if (searchSalesInput) searchSalesInput.value = '';
   if (searchFarmerInput) searchFarmerInput.value = '';
   computeAndRenderDashboard();
 });
